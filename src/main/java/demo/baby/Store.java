@@ -37,7 +37,7 @@ final class Store {
             Files.createDirectories(to.getParent());
             var part = Files.createTempFile(to.getParent(), "download", ".part");
             try {
-                var request = HttpRequest.newBuilder(URI.create(from)).header("User-Agent", "a-million-babies/1.0").timeout(Duration.ofMinutes(3)).build();
+                var request = HttpRequest.newBuilder(URI.create(from)).header("User-Agent", "baby1948/1.0").timeout(Duration.ofMinutes(3)).build();
                 var response = http.send(request, BodyHandlers.ofInputStream());
                 try (var in = response.body(); var out = Files.newOutputStream(part)) {
                     if (response.statusCode() != 200) {

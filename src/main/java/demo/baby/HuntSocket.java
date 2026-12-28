@@ -92,7 +92,7 @@ public class HuntSocket {
 
     private void send(WebSocketConnection page, News news) {
         if (page.isOpen()) {
-            page.sendText(json.writeValueAsString(news)).subscribe().with(done -> { }, e -> Logger.getLogger("Babies").debug("Nobody is there", e)); // the page left just now
+            page.sendText(json.writeValueAsString(news)).subscribe().with(done -> { }, e -> Logger.getLogger("Baby1948").debug("Nobody is there", e)); // the page left just now
         }
     }
 }

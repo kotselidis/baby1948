@@ -326,4 +326,33 @@ function place(view) {
   for (const { box, lines: [l, m], bits: [b, c] } of frames) Object.assign(box.style, { left: px(b) - 3 + 'px', top: py(l) - 2 + 'px', width: (c + 1 - b) / view.scale + 6 + 'px', height: (m + 1 - l) / view.scale + 4 + 'px' })
 }
 
-connect(); tick()
+// ---- TornadoVM and the GPU
+const KERNELS = [['Machines', '#6dff93', ['live']], ['Count', '#ffd76a', ['before', 'count', 'after']], ['Draw', '#59c7ff', ['draw']], ['Glow', '#c792ff', ['shrink', 'across', 'down']], ['Brightness', '#ff9f6b', ['develop']]]
+const curve = [], cell = (tag, text) => Object.assign(document.createElement(tag), { textContent: text })
+const bytes = n => n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : count(n / 1e6) + ' MB'
+async function look() {
+  try {
+    const reply = await fetch('/api/tech')
+    if (reply.ok) tech(await reply.json())
+  } catch { /* the server is away, and the page says so already */ }
+  setTimeout(look, 1000)
+}
+function tech({ gpu, kernels, versions, java, cpu, cores, heap }) {
+  if (!gpu) return
+  const backend = { METAL: 'Metal', PTX: 'PTX', CUDA: 'CUDA', OPENCL: 'OpenCL' }[gpu.backend] ?? gpu.backend
+  put($('tornado'), `TornadoVM ${versions.tornadovm}, ${backend}`)
+  put($('load'), gpu.load < 0 ? 'GPU' : gpu.load + '%')
+  put($('gpu'), (gpu.load < 0 ? '' : 'GPU in use\n') + gpu.name + (gpu.cores ? `\n${gpu.cores} cores` : ''))
+  curve.push(Math.max(0, gpu.load)); if (curve.length > 60) curve.shift()
+  const c = $('curve').getContext('2d'), x = i => 260 - (curve.length - 1 - i) * 4.4, y = v => 65 - v * .62
+  c.clearRect(0, 0, 260, 68); c.beginPath(); curve.forEach((v, i) => c.lineTo(x(i), y(v)))
+  c.strokeStyle = '#6dff93'; c.lineWidth = 2.5; c.stroke(); c.lineTo(260, 68); c.lineTo(x(0), 68); c.fillStyle = '#6dff9333'; c.fill()
+  const parts = KERNELS.map(([name, color, all]) => ({ name, color, ms: all.reduce((s, k) => s + (kernels[k] ?? 0), 0) })), whole = parts.reduce((s, p) => s + p.ms, 0)
+  $('bar').replaceChildren(...parts.map(p => { const d = cell('div', ''); d.title = `${p.name}: ${p.ms.toFixed(2)} ms`; d.style.cssText = `flex: ${p.ms / (whole || 1)} 0 0; background: ${p.color}`; return d }))
+  if ($('techbody').hidden) return
+  $('key').replaceChildren(...parts.map(p => { const d = cell('div', ''), i = cell('i', ''); i.style.background = p.color; d.append(i, p.name, cell('span', p.ms.toFixed(2) + ' ms')); return d }))
+  $('stack').replaceChildren(...[['Kernels for a picture', `${Object.keys(kernels).length}, ${whole.toFixed(1)} ms`], gpu.memory > 0 && ['GPU memory in use', bytes(gpu.memory)], ['Java', java], ['CPU load of the demo', `${cpu.toFixed(1)}% of ${cores} cores`], ['Java heap', bytes(heap)], ['Voice', `Kokoro in jinfer ${versions.jinfer}, CPU`], ['Web', `Quarkus ${versions.quarkus}`]].filter(Boolean).flatMap(([a, b]) => [cell('dt', a), cell('dd', b)]))
+}
+$('more').onclick = () => { const open = $('techbody').hidden; $('techbody').hidden = !open; $('more').setAttribute('aria-expanded', open); $('more').textContent = open ? 'Less' : 'More' }
+
+connect(); tick(); look()

@@ -2,9 +2,9 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0">
     <modelVersion>4.0.0</modelVersion>
     <groupId>demo</groupId>
-    <artifactId>a-million-babies</artifactId>
+    <artifactId>baby1948</artifactId>
     <version>1.0.0</version>
-    <name>A Million Babies</name>
+    <name>Baby1948</name>
 
     <properties>
         <maven.compiler.release>25</maven.compiler.release>

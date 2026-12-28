@@ -46,7 +46,7 @@ public class Voice {
     private static final int LONGEST = 800; // letters
     private static final String MAN = "bm_fable", MAN_SUM = "5d870c3b12412cd5139797966ed17913180f523b79c4bc6c3afed1c5b97ec0c1";
 
-    @ConfigProperty(name = "babies.store")
+    @ConfigProperty(name = "baby.store")
     String folder;
     @ConfigProperty(name = "quarkus.http.port")
     int port;

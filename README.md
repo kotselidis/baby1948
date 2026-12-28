@@ -1,4 +1,4 @@
-# A Million Babies
+# Baby1948
 
 In 1948 the Manchester Baby was the first computer that ran a program from its own memory: 32 lines with 32 bits, shown as dots and dashes on a green screen. Here you see one of them at its original speed, in the round screen of the replica in Manchester. Then you zoom out, until there are a million, and all of them really run on the GPU.
 
@@ -14,13 +14,14 @@ You need a Mac with Apple silicon and JDK 25:
 ./run.sh
 ```
 
-When it is ready, the terminal says so: open http://localhost:8190. The first start builds the demo and runs the tests. With [JBang](https://www.jbang.dev), `jbang Babies.java` starts it as well. TornadoVM comes from Maven Central. When the narrator speaks for the first time, 164 MB are downloaded for the voice, only once, to `~/.cache/a-million-babies`.
+When it is ready, the terminal says so: open http://localhost:8190. The first start builds the demo and runs the tests. With [JBang](https://www.jbang.dev), `jbang Baby1948.java` starts it as well. TornadoVM comes from Maven Central. When the narrator speaks for the first time, 164 MB are downloaded for the voice, only once, to `~/.cache/baby1948`.
 
 To end it, close the page: a few seconds later the server stops too. Ctrl+C in the terminal works as well, and `KEEP=true` keeps the server running without a page. `PORT` changes the port, and `GPU_MEMORY` how much memory the GPU may use at most (4GB).
 
 ## What you can do
 
 - **Tutorial** explains the machine in 11 short lessons, from a single bit to the first program of 1948. A narrator reads them to you, and you try each thing yourself. **Voice on** switches him off.
+- At the top right you see TornadoVM at work: how busy the GPU is, with all programs on this computer, and how long each kernel takes. **More** shows the rest.
 - On the right you see the program of the machine, live while it runs. **Program** stops it, so that you can write your own. Type instructions or numbers into the 32 lines, or click on the dots in the round screen to switch single bits. **Run**, **Step** and **From the start** do what they say, and each step is explained in plain words. There are examples to begin with: an addition, a countdown, a multiplication, and the first program.
 - **Zoom out** goes from one machine to all of them. Scroll and drag to go anywhere, and click on a machine to fly to it.
 - **Webcam** turns the wall into a mirror: each machine is one point of the picture, and switches on more of its free bits where it is bright. The narrator explains it. The pictures stay on your computer and are not saved.
@@ -38,7 +39,7 @@ To end it, close the page: a few seconds later the server stops too. Ctrl+C in t
 2. An exact simulator in plain Java gives the answers from 1948 and takes as many instructions as Tootill published. For one number, 262,144, his article has 2,097,147 where the simulator counts 2,097,157; his other figures only fit the second.
 3. TornadoVM runs 1,048,576 machines at once. A test compares their memory with the simulator, bit for bit, also for random programs.
 4. The program leaves 632 of the 1,024 bits free. The big picture is in these bits: the wall shows the memory of the machine in the middle, live, or your webcam. The answers stay right.
-5. TornadoVM draws the wall as well. The browser only adds the green.
+5. TornadoVM draws the wall as well: 9 kernels for each picture, with the running machines, and all of them use the `KernelContext`. Its profiler measures them every few seconds. The browser only adds the green.
 6. Your own program runs on the GPU too, on the machine in the middle. A test runs all examples in the simulator and compares the answers with what the lessons say.
 7. The narrator is a synthetic voice: Kokoro, a speech network with 82 million parameters, in jinfer on the CPU. The man is British; [sounds.py](scripts/sounds.py) gives his dictionary vowels of the north of England. It is not the voice of a real person from Manchester. Everything stays on your computer.
 

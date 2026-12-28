@@ -1,9 +1,9 @@
 {
   "catalogs": {},
   "aliases": {
-    "babies": {
-      "script-ref": "Babies.java",
-      "description": "A million Manchester Babies, the computer of 1948, run on the GPU. Quarkus, TornadoVM"
+    "baby1948": {
+      "script-ref": "Baby1948.java",
+      "description": "The Manchester Baby of 1948, and a million of them on the GPU. Program it, with a tutorial and a narrator. Quarkus, TornadoVM, jinfer"
     }
   },
   "templates": {}

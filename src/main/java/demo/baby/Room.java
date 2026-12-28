@@ -4,6 +4,7 @@ import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.Map;
 import java.util.concurrent.locks.ReentrantLock;
 
 /** Where the million Babies stand. It keeps their time and makes the pictures for the page. */
@@ -27,6 +28,9 @@ public class Room {
     private long last;
     private double due, most = 50; // instructions for one picture
 
+    private volatile Map<String, Double> kernels = Map.of();
+    private volatile long wanted = System.nanoTime() - 10_000_000_000L;
+    private long measured = wanted;
     private volatile byte[] camera, seen;
     private volatile int[] next; // a program for the machine that people look at
 
@@ -49,7 +53,7 @@ public class Room {
                 machines = all;
             } catch (Throwable e) { // without a GPU there is nothing to see, so the page says why
                 trouble = "The GPU does not start: " + e.getMessage();
-                org.jboss.logging.Logger.getLogger("Babies").error(trouble, e);
+                org.jboss.logging.Logger.getLogger("Baby1948").error(trouble, e);
             } finally {
                 gpu.unlock();
             }
@@ -103,7 +107,12 @@ public class Room {
                 machines.orders.set(Wall.WITH, Math.min(look.again, 1 << 20));
             }
             long begin = System.nanoTime();
-            machines.run(steps);
+            if (begin - wanted < 3_000_000_000L && begin - measured > 4_000_000_000L) { // it takes a little time, so only now and then, and only while somebody looks
+                measured = begin;
+                kernels = Meter.read(machines.measured(steps));
+            } else {
+                machines.run(steps);
+            }
             double ms = (System.nanoTime() - begin) / 1e6;
             if (ms > PATIENCE || due >= 1) { // too slow, or there was more to do
                 most = Math.clamp(most * (ms > PATIENCE ? 0.93 : 1.03), 30, 4000);
@@ -131,6 +140,12 @@ public class Room {
 
     void load(int[] program) {
         next = program;
+    }
+
+    /** @return ms of each kernel, measured a few seconds ago */
+    Map<String, Double> kernels() {
+        wanted = System.nanoTime();
+        return kernels;
     }
 
     /** Meanwhile the wall stands still. */

@@ -1,6 +1,6 @@
 ///usr/bin/env -S -u TORNADOVM_HOME jbang "$0" "$@" ; exit $?
 //JAVA 25+
-//DESCRIPTION A million Manchester Babies, the computer of 1948, run on the GPU. Quarkus, TornadoVM
+//DESCRIPTION The Manchester Baby of 1948, and a million of them on the GPU. Program it, with a tutorial and a narrator. Quarkus, TornadoVM, jinfer
 //DEPS io.quarkus:quarkus-bom:4.0.1@pom
 //DEPS io.quarkus:quarkus-rest-jackson
 //DEPS io.quarkus:quarkus-websockets-next
@@ -15,12 +15,14 @@
 //SOURCES src/main/java/demo/baby/Baby.java
 //SOURCES src/main/java/demo/baby/CameraSocket.java
 //SOURCES src/main/java/demo/baby/Door.java
+//SOURCES src/main/java/demo/baby/Engine.java
 //SOURCES src/main/java/demo/baby/HereSocket.java
 //SOURCES src/main/java/demo/baby/Hunt.java
 //SOURCES src/main/java/demo/baby/HuntSocket.java
 //SOURCES src/main/java/demo/baby/Leave.java
 //SOURCES src/main/java/demo/baby/Machines.java
 //SOURCES src/main/java/demo/baby/Main.java
+//SOURCES src/main/java/demo/baby/Meter.java
 //SOURCES src/main/java/demo/baby/Programs.java
 //SOURCES src/main/java/demo/baby/Room.java
 //SOURCES src/main/java/demo/baby/Sound.java

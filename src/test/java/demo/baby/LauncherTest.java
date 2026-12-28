@@ -15,7 +15,7 @@ class LauncherTest {
 
     @Test
     void jbangKnowsEveryFileAndVersion() throws IOException {
-        var launcher = Files.readAllLines(Path.of("Babies.java"));
+        var launcher = Files.readAllLines(Path.of("Baby1948.java"));
         var listed = launcher.stream().filter(l -> l.startsWith("//SOURCES ") || l.startsWith("//FILES ")).map(l -> l.substring(Math.max(l.indexOf(' '), l.indexOf('=')) + 1))
                 .collect(Collectors.toCollection(TreeSet::new));
         try (var files = Files.walk(Path.of("src/main"))) {

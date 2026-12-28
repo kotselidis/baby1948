@@ -10,6 +10,7 @@ import uk.ac.manchester.tornado.api.TornadoExecutionPlan;
 import uk.ac.manchester.tornado.api.TornadoExecutionResult;
 import uk.ac.manchester.tornado.api.WorkerGrid1D;
 import uk.ac.manchester.tornado.api.enums.DataTransferMode;
+import uk.ac.manchester.tornado.api.enums.ProfilerMode;
 import uk.ac.manchester.tornado.api.types.arrays.FloatArray;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 
@@ -33,6 +34,7 @@ final class Machines {
     private final TornadoExecutionPlan plan;
     private TornadoExecutionResult last;
     long instructions, standing, done;
+    private int logged;
 
     Machines() {
         this(true, id -> Programs.first(number(id)));
@@ -140,6 +142,17 @@ final class Machines {
             standing += counts.get(3 * row + 1);
             done += counts.get(3 * row + 2);
         }
+    }
+
+    /** The same, and TornadoVM measures each kernel. @return what its profiler wrote */
+    String measured(int steps) {
+        plan.withProfiler(ProfilerMode.SILENT);
+        run(steps);
+        String log = last.getProfilerResult().getProfileLog(); // it grows with each measurement, and only its end is new
+        String news = log.substring(log.length() < logged ? 0 : logged);
+        logged = log.length();
+        plan.withoutProfiler().clearProfiles();
+        return news;
     }
 
     /** Fetches all stores, and what else belongs to each Baby. */

@@ -18,7 +18,7 @@ import tools.jackson.databind.ObjectMapper;
 @WebSocket(path = "/wall")
 public class WallSocket {
 
-    private static final Logger LOG = Logger.getLogger("Babies");
+    private static final Logger LOG = Logger.getLogger("Baby1948");
 
     @Inject
     Room room;
@@ -29,7 +29,7 @@ public class WallSocket {
 
     void start(@Observes StartupEvent event) {
         room.open();
-        LOG.infof("A Million Babies: open http://localhost:%d", port);
+        LOG.infof("open http://localhost:%d", port);
     }
 
     @OnTextMessage
