@@ -27,5 +27,6 @@
 //FILES META-INF/resources/index.html=src/main/resources/META-INF/resources/index.html
 //FILES META-INF/resources/replica.jpg=src/main/resources/META-INF/resources/replica.jpg
 //FILES META-INF/resources/style.css=src/main/resources/META-INF/resources/style.css
+//FILES META-INF/resources/tube.jpg=src/main/resources/META-INF/resources/tube.jpg
 //FILES application.properties=src/main/resources/application.properties
 //FILES data/versions.properties=src/main/resources/data/versions.properties

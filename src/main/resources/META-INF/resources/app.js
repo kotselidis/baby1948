@@ -32,10 +32,11 @@ let size; fit(); addEventListener('resize', fit)
 
 // ---- the eye. far is the logarithm of how many dots there are in one point of the window
 const [hx, hy] = middle(HERO)
-const nearest = () => Math.log(41 / Math.min(innerHeight - 90, innerWidth)), farthest = () => Math.log(SIDE * PITCH * 1.02 / Math.min(innerHeight - 90, innerWidth))
+const GLASS = { x: 1641, y: 1163, wide: 180, dots: 50 } // the round glass in the photo, and how many dots wide it is
+const nearest = () => Math.log(GLASS.dots / Math.min(innerHeight * .62, innerWidth * .8)), farthest = () => Math.log(SIDE * PITCH * 1.02 / Math.min(innerHeight - 90, innerWidth))
 const eye = { x: hx, y: hy, far: nearest() }
 // one alone at first; the others come out of the dark
-const others = () => { const [x, y] = middle(chosen), off = Math.hypot(eye.x - x, eye.y - y) / PITCH; return Math.max(0, Math.min(1, Math.max((eye.far - nearest() - .04) / .7, off * 2 - .4))) }
+const others = () => { const [x, y] = middle(chosen), off = Math.hypot(eye.x - x, eye.y - y) / PITCH; return Math.max(0, Math.min(1, Math.max((eye.far - nearest() - 1.1) / .9, off * 2 - .4))) }
 let film = null // the webcam, when it is on
 let chosen = HERO, travel = null, again = 0, lastMove = 0
 const still = () => performance.now() - lastMove > 120
@@ -62,7 +63,7 @@ $('out').onclick = () => { const [x, y] = middle(chosen); isOut() ? go(nearest()
 canvas.onwheel = e => {
   e.preventDefault(); travel = null
   const before = Math.exp(eye.far)
-  eye.far = Math.max(nearest() - 1.2, Math.min(farthest() + .4, eye.far + e.deltaY * (e.ctrlKey ? .01 : .002)))
+  eye.far = Math.max(nearest() - 1.4, Math.min(farthest() + .4, eye.far + e.deltaY * (e.ctrlKey ? .01 : .002)))
   const change = before - Math.exp(eye.far)
   eye.x += (e.clientX - innerWidth / 2) * change; eye.y += (e.clientY - innerHeight / 2) * change
   lastMove = performance.now(); name()
@@ -88,21 +89,29 @@ canvas.onpointercancel = () => held = null
 let socket, asked = 0, waits = 0
 const ask = () => {
   while (asked < 2 && socket.readyState === WebSocket.OPEN) {
-    asked++; move()
+    asked++; move(); views.push({ x: eye.x, y: eye.y, scale: Math.exp(eye.far), chosen, others: others() })
     socket.send(JSON.stringify({ x: eye.x, y: eye.y, scale: Math.exp(eye.far) / ratio, width: size[0], height: size[1], speed: +$('speed').value, still: still(), others: others(), chosen, again, camera: !!film }))
     again = 0
   }
 }
-let waiting = [], shown = [], ran = []
+let views = [], waiting = [], shown = [], ran = []
 function connect() {
   socket = new WebSocket(`ws://${location.host}/wall`); socket.binaryType = 'arraybuffer'
-  socket.onopen = () => { asked = 0; waits = 0; waiting = []; ask() }
+  socket.onopen = () => { asked = 0; waits = 0; waiting = []; views = []; ask() }
   socket.onmessage = e => {
-    if (typeof e.data === 'string') { $('loading').hidden = false; $('loading').textContent = JSON.parse(e.data).doing; setTimeout(() => { asked = 0; ask() }, 300); return }
+    if (typeof e.data === 'string') { $('loading').hidden = false; $('loading').textContent = JSON.parse(e.data).doing; setTimeout(() => { asked = 0; views = []; ask() }, 300); return }
     $('loading').hidden = true
     waiting.push(e.data)
   }
   socket.onclose = () => { $('loading').hidden = false; $('loading').textContent = 'The demo has ended'; setTimeout(connect, Math.min(5000, 500 * 2 ** waits++)) }
+}
+// the photo of the rack moves with the machine that has its dots in the round glass; it needs the view that the picture was made for
+function photos(view) {
+  const [x, y] = middle(view.chosen), k = GLASS.dots / view.scale / GLASS.wide, rack = $('rack').style, seen = 1 - view.others
+  rack.visibility = seen > 0 ? 'visible' : 'hidden'
+  rack.opacity = seen.toFixed(3)
+  rack.transform = `translate(${innerWidth / 2 + (x - view.x) / view.scale - GLASS.x * k}px, ${innerHeight / 2 + (y - view.y) / view.scale - GLASS.y * k}px) scale(${k})`
+  $('replica').style.opacity = (.25 * view.others).toFixed(3)
 }
 function tick() {
   requestAnimationFrame(tick)
@@ -112,7 +121,7 @@ function tick() {
   if (canvas.width !== wide || canvas.height !== high) { canvas.width = wide; canvas.height = high; gl.viewport(0, 0, wide, high) }
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, wide, high, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array(data, 256))
   gl.drawArrays(gl.TRIANGLES, 0, 3)
-  $('replica').style.opacity = (.8 - .6 * others()).toFixed(2) // behind the wall it is darker
+  photos(views.shift())
   const now = performance.now()
   shown.push(now); ran.push([now, head[43], head[42]])
   while (shown[0] < now - 1000) shown.shift()

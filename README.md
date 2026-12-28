@@ -1,6 +1,6 @@
 # A Million Babies
 
-In 1948 the Manchester Baby was the first computer that ran a program from its own memory: 32 lines with 32 bits, shown as dots and dashes on a green screen. Here you see one of them at its original speed. Then you zoom out, until there are a million, and all of them really run on the GPU.
+In 1948 the Manchester Baby was the first computer that ran a program from its own memory: 32 lines with 32 bits, shown as dots and dashes on a green screen. Here you see one of them at its original speed, in the round screen of the replica in Manchester. Then you zoom out, until there are a million, and all of them really run on the GPU.
 
 ![One machine](media/one.jpg)
 
@@ -59,4 +59,4 @@ Freddie Williams, Tom Kilburn and Geoff Tootill, who built it.
 - Chris Burton, [Programmer's Reference Manual](https://www.curation.cs.manchester.ac.uk/computer50/www.computer50.org/mark1/prog98/ssemref.html), 1997
 - University of Manchester, [The Baby](https://www.curation.cs.manchester.ac.uk/computer50/www.computer50.org/mark1/new.baby.html) and [The First Program](https://www.curation.cs.manchester.ac.uk/computer50/www.computer50.org/mark1/firstprog.html)
 - University of Edinburgh, [HASE model of the Baby](https://homepages.inf.ed.ac.uk/rni/hase/models/mu_baby/index.html)
-- The photo of the replica in the Science and Industry Museum in Manchester: [Manchester baby head on](https://commons.wikimedia.org/wiki/File:Manchester_baby_head_on.JPG) by Geni, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), made smaller and shown darker. This also holds for the pictures above.
+- The photos of the replica in the Science and Industry Museum in Manchester, shown darker: the round screen is [SSEM Manchester museum close up](https://commons.wikimedia.org/wiki/File:SSEM_Manchester_museum_close_up.jpg) by Parrot of Doom, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), and all of it is [Manchester baby head on](https://commons.wikimedia.org/wiki/File:Manchester_baby_head_on.JPG) by Geni, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), made smaller. The licences also hold for the pictures above.
