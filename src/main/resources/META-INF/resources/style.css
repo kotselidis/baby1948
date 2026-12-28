@@ -40,8 +40,8 @@ button[aria-pressed=true] { background: #c9ecd2; color: #04140a; border-color: #
 .main:hover { background: #a5ffbd }
 :focus-visible { outline: 2px solid #c9ffd8; outline-offset: 2px }
 #card, #help, #desk, #marks { display: none }
-.programming #desk, .programming:not(.learning) #help, .learning #card, .programming #marks { display: block }
-.programming :is(aside, #hunt, #one, #what, #again), .learning :is(#what, #one) { display: none }
+.near #desk, .programming:not(.learning) #help, .learning #card, .programming #marks { display: block }
+.near :is(aside, #hunt), .programming :is(#one, #what, #again), .learning :is(#what, #one) { display: none }
 #card, #help { position: fixed; left: 28px; top: 74px; width: 280px; max-height: calc(100vh - 160px); overflow: auto; background: rgba(3, 18, 9, .86); border: 1px solid #1d4a2a; border-radius: 10px; padding: 16px 18px }
 #place, #voicing { font-size: 13px; color: #7fb98f }
 #title { font-size: 20px; color: #eafff0; margin: 2px 0 8px }
@@ -53,11 +53,11 @@ button[aria-pressed=true] { background: #c9ecd2; color: #04140a; border-color: #
 #help dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; margin: 8px 0 12px; font-size: 14px }
 #help dt { font-family: ui-monospace, monospace; color: #6dff93 }
 #help dd, #help p { color: #a5cfb0; font-size: 14px }
-.programming #desk { position: fixed; right: 28px; top: 18px; bottom: 74px; width: 356px; display: flex; flex-direction: column; background: rgba(3, 18, 9, .86); border: 1px solid #1d4a2a; border-radius: 10px; padding: 12px 14px }
+.near #desk { position: fixed; right: 28px; top: 18px; bottom: 74px; width: 356px; display: flex; flex-direction: column; background: rgba(3, 18, 9, .86); border: 1px solid #1d4a2a; border-radius: 10px; padding: 12px 14px }
 #desk .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 14px }
 #desk .main { min-width: 84px }
 #desk .row > * { white-space: nowrap }
-#desk #examples { width: 118px; padding: 4px 6px }
+#desk #examples { width: 104px; padding: 4px 6px }
 #sum { color: #6dff93; font-weight: 600; font-variant-numeric: tabular-nums }
 #news { font-size: 13px; line-height: 1.35; min-height: 2.7em; color: #c9ecd2 }
 #lines { list-style: none; padding: 0; flex: 1; overflow-y: auto; display: flex; flex-direction: column; font-size: 13px }
@@ -88,6 +88,7 @@ dialog ul { padding-left: 18px; margin-top: 6px }
 a { color: #6dff93 }
 dialog form { margin-top: 18px; text-align: right }
 #loading { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #6dff93; font-size: 18px }
+@media (max-width: 1000px) { .programming:not(.learning) #help { display: none } .near #desk { width: 300px; bottom: 116px } #lines li { grid-template-columns: 26px 90px 1fr } }
 @media (max-width: 1100px) { header, #one, #hunt, aside { text-shadow: 0 0 6px #000, 0 0 12px #000 } }
 @media (max-width: 760px) { #what, #one, #hunt, aside dl { display: none } header { left: 16px; width: 150px } aside { right: 16px; width: 170px } #many { font-size: 26px } footer { left: 16px; right: 16px } nav { gap: 8px } #about { margin-left: 0 } }
 @media (max-height: 620px) { #hunt { display: none } }

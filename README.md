@@ -21,7 +21,7 @@ To end it, close the page: a few seconds later the server stops too. Ctrl+C in t
 ## What you can do
 
 - **Tutorial** explains the machine in 11 short lessons, from a single bit to the first program of 1948. A narrator reads them to you, and you try each thing yourself. **Voice on** switches the narrator off.
-- **Program** stops the machine and lets you write your own program. Type instructions or numbers into the 32 lines, or click on the dots in the round screen to switch single bits. **Run**, **Step** and **From the start** do what they say, and each step is explained in plain words. There are examples to begin with: an addition, a countdown, a multiplication, and the first program.
+- On the right you see the program of the machine, live while it runs. **Program** stops it, so that you can write your own. Type instructions or numbers into the 32 lines, or click on the dots in the round screen to switch single bits. **Run**, **Step** and **From the start** do what they say, and each step is explained in plain words. There are examples to begin with: an addition, a countdown, a multiplication, and the first program.
 - **Zoom out** goes from one machine to all of them. Scroll and drag to go anywhere, and click on a machine to fly to it.
 - **Webcam** turns the wall into a mirror: each machine is one point of the picture. The pictures stay on your computer and are not saved.
 - **Speed**: one instruction a second, to read along; as in 1948; or as fast as the GPU can.

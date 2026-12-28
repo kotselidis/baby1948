@@ -28,16 +28,17 @@ function fit() { // as sharp as the window, but not more than the GPU has room f
   ratio = Math.min(devicePixelRatio || 1, 2560 / innerWidth, 1600 / innerHeight)
   size = [Math.floor(innerWidth * ratio / 4) * 4, Math.floor(innerHeight * ratio / 4) * 4]
 }
-let size; fit(); addEventListener('resize', fit)
+let size; fit(); addEventListener('resize', () => { const close = near(); fit(); if (close && !travel) eye.far = nearest() })
 
 // ---- the eye. far is the logarithm of how many dots there are in one point of the window
 const [hx, hy] = middle(HERO)
 const GLASS = { x: 1641, y: 1163, wide: 180, dots: 50 } // the round glass in the photo, and how many dots wide it is
-const nearest = () => Math.log(GLASS.dots / Math.min(innerHeight * .62, innerWidth * .8, programming ? Math.max(300, innerWidth - 830) : 1e9)), farthest = () => Math.log(SIDE * PITCH * 1.02 / Math.min(innerHeight - 90, innerWidth))
+const nearest = () => Math.log(GLASS.dots / Math.min(innerHeight * .62, Math.max(300, innerWidth - 830))), farthest = () => Math.log(SIDE * PITCH * 1.02 / Math.min(innerHeight - 90, innerWidth))
 let programming = false
 const eye = { x: hx, y: hy, far: nearest() }
 // one alone at first; the others come out of the dark
 const others = () => { const [x, y] = middle(chosen), off = Math.hypot(eye.x - x, eye.y - y) / PITCH; return Math.max(0, Math.min(1, Math.max((eye.far - nearest() - 1.1) / .9, off * 2 - .4))) }
+const near = () => others() < .05 // one machine alone, with its program beside it
 let film = null // the webcam, when it is on
 let chosen = HERO, travel = null, again = 0, lastMove = 0
 const still = () => performance.now() - lastMove > 120

@@ -52,7 +52,8 @@ function machine(head, view) {
   now.store.set(head.subarray(0, 32)); now.a = head[32]; now.line = head[33] & 31; now.stopped = head[34] > 0; now.count += did
   if (!source) adopt(head[35])
   if (did === 1 && !view.first) { now.last = from; now.news = happened(from, before[from], a, now) } else if (did) { now.last = view.first && !now.stopped ? now.line : -1; now.news = '' }
-  if (programming) { list(); lesson() }
+  document.body.classList.toggle('near', near())
+  if (near()) { list(); lesson() }
   if (did || view.loads) foresaw = false
   if (programming && !foresaw && !+$('speed').value && !LESSON() && !now.stopped && pressed('voice')) { foresaw = true; sentences(ahead()).forEach(t => sound(t).catch(() => {})) }
 }
@@ -102,6 +103,7 @@ const rows = Array.from({ length: 32 }, (_, n) => {
 /** Changes a line. The machine goes back to the start. */
 function write(line, word, code) {
   if (!source) return
+  program(true)
   const w = [...source], c = [...codes]; w[line] = word; c[line] = code
   $('speed').value = '0'; changed = true; $('examples').value = ''
   load(w, c)
@@ -109,7 +111,8 @@ function write(line, word, code) {
 let lit = -2, points = -2
 const put = (e, text) => { if (e.textContent !== text) e.textContent = text }
 function list() {
-  const next = now.stopped ? -1 : now.line + 1 & 31, last = now.last >= 0 ? now.last : now.count ? now.line : -1
+  const fast = +$('speed').value > .05 && !now.stopped // too fast to follow
+  const next = now.stopped || fast ? -1 : now.line + 1 & 31, last = fast ? -1 : now.last >= 0 ? now.last : now.count ? now.line : -1
   rows.forEach(({ row, input, says }, n) => {
     if (document.activeElement === input || row.classList.contains('wrong')) return
     const code = codes[n] && now.store[n] === source[n], text = textOf(now.store[n], code)
@@ -128,20 +131,20 @@ function list() {
 }
 const restart = () => source && load(source, codes)
 $('run').onclick = () => {
-  if ($('run').textContent === 'Stop') { $('speed').value = '0'; return }
+  if ($('run').textContent === 'Stop') { $('speed').value = '0'; program(true); return }
   if (now.stopped) restart()
   $('speed').value = LESSON()?.speed ?? pace
 }
 let tells = false
-$('step').onclick = () => { $('speed').value = '0'; steps++; tells = pressed('voice') && !LESSON() }
-$('reset').onclick = () => { $('speed').value = '0'; restart() }
-$('speed').onchange = () => { if (+$('speed').value) pace = $('speed').value; if (programming && now.stopped && +$('speed').value) restart() }
-$('examples').onchange = () => { const p = known[$('examples').value]; if (!p) return; const { word, code } = parse(p.lines); clean(); $('speed').value = '0'; changed = true; load(word, code); $('news').textContent = p.about; about = p.about }
+$('step').onclick = () => { program(true); $('speed').value = '0'; steps++; tells = pressed('voice') && !LESSON() }
+$('reset').onclick = () => { program(true); $('speed').value = '0'; restart() }
+$('speed').onchange = () => { if (+$('speed').value) pace = $('speed').value; if (near() && now.stopped && +$('speed').value) restart() }
+$('examples').onchange = () => { const p = known[$('examples').value]; if (!p) return; program(true); const { word, code } = parse(p.lines); clean(); $('speed').value = '0'; changed = true; load(word, code); $('news').textContent = p.about; about = p.about }
 const clean = () => rows.forEach(r => r.row.classList.remove('wrong'))
 
 // ---- the dots in the round glass are switches
 function spot(e) {
-  if (!programming || others() > .05 || travel) return null
+  if (!near() || travel) return null
   const [x, y] = middle(chosen), bit = Math.floor(eye.x + (e.clientX - innerWidth / 2) * Math.exp(eye.far) - x + 16), line = Math.floor(eye.y + (e.clientY - innerHeight / 2) * Math.exp(eye.far) - y + 16)
   return bit >= 0 && bit < 32 && line >= 0 && line < 32 ? { bit, line } : null
 }
