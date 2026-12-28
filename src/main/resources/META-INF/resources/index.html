@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Million Babies</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:,">
+<img id="replica" src="replica.jpg" alt="The replica of the Baby: seven tall racks full of valves and wires">
+<canvas id="wall" aria-label="The screens of the machines"></canvas>
+
+<header>
+  <h1>A Million Babies</h1>
+  <p id="what">Manchester, 21 June 1948. The first computer that ran a program from its own memory. This is all of it: 32 lines with 32 bits.</p>
+</header>
+
+<aside>
+  <p id="many">1</p>
+  <p id="screens">machine on the screen</p>
+  <dl id="numbers"></dl>
+</aside>
+
+<section id="one">
+  <h2>The one in the middle</h2>
+  <p id="task"></p>
+  <p id="does"></p>
+</section>
+
+<section id="hunt">
+  <h2>Find a program</h2>
+  <p>The machines are given only a 1. They try random programs until one gives your number.</p>
+  <form id="find"><input id="wanted" aria-label="The number you want" inputmode="numeric" value="64" size="6" maxlength="5"><button>Find it</button></form>
+  <dl id="race"></dl>
+  <p id="outcome"></p>
+</section>
+
+<footer>
+  <nav>
+    <button id="out" class="main">Zoom out</button>
+    <label>Speed
+      <select id="speed">
+        <option value="0">Stopped</option>
+        <option value="0.0012">1 instruction a second</option>
+        <option value="0.012">10 instructions a second</option>
+        <option value="1" selected>As in 1948</option>
+        <option value="5">5 times 1948</option>
+        <option value="1000000">As fast as the GPU can</option>
+      </select>
+    </label>
+    <form id="again"><label>Number <input id="number" inputmode="numeric" value="262144" size="8" maxlength="7"></label><button>Start again</button></form>
+    <button id="about">What is real?</button>
+  </nav>
+</footer>
+
+<dialog id="real">
+  <h2>What is real here?</h2>
+  <dl>
+    <dt>The machines</dt><dd>Each of the 1,048,576 screens is the memory of a Manchester Baby that runs, instruction for instruction, on this GPU. The results are the same, bit for bit, as those of an exact simulator in plain Java.</dd>
+    <dt>The program</dt><dd>It looks for the highest factor of a number, by trying one after the other and only with subtraction. The original of 21 June 1948 is lost. This is the version that its author Tom Kilburn and Geoff Tootill reconstructed in 1996. For the numbers that were tried in 1948 it takes as many instructions as Tootill published.</dd>
+    <dt>The numbers</dt><dd>The one in the middle has 262,144, the most famous one from 1948. The others have numbers between 2 and 20,001, and get a new one when they are done. A machine that has just finished lights up.</dd>
+    <dt>The big picture</dt><dd>The program does not need 632 of the 1,024 bits. They are free, so the picture is there. The wall shows the memory of the machine in the middle: each of its dots is made of 1,024 machines. The answers stay right.</dd>
+    <dt>The speed</dt><dd>1.2 thousandths of a second for an instruction, as the University of Manchester says. It changed from day to day: the famous run took 52 minutes, here it takes 42.</dd>
+    <dt>Find a program</dt><dd>Eight instructions are picked at random, with the lines 0 to 15. Line 9 stops, line 10 has a 1. A program may take 40 steps. The GPU and the CPU go through the same programs in the same order, one after the other, for 10 seconds at most, and both ways on the CPU use all its cores. The exact simulator checks each program that was found. Numbers up to about 60 are found quickly; for large ones there may be nothing.</dd>
+    <dt>The screen</dt><dd>Real: a dot for a zero, a dash for a one, the lowest bit on the left, and the line in use is brighter. Made up: the shape of the glass, the glow, and that from far away everything is shown brighter.</dd>
+  </dl>
+  <h2>Thanks to</h2>
+  <p>Freddie Williams, Tom Kilburn and Geoff Tootill, who built it. Sources:</p>
+  <ul>
+    <li>Geoff Tootill, <a href="https://www.computerconservationsociety.org/resurrection/res20.htm" target="_blank" rel="noopener">The Original Original Program</a>, Resurrection 20, 1998: the program and how long it took</li>
+    <li>Chris Burton, <a href="https://www.curation.cs.manchester.ac.uk/computer50/www.computer50.org/mark1/prog98/ssemref.html" target="_blank" rel="noopener">Programmer's Reference Manual</a>, 1997: the instructions, the bits and the screen</li>
+    <li>University of Manchester, <a href="https://www.curation.cs.manchester.ac.uk/computer50/www.computer50.org/mark1/new.baby.html" target="_blank" rel="noopener">The Baby</a> and <a href="https://www.curation.cs.manchester.ac.uk/computer50/www.computer50.org/mark1/firstprog.html" target="_blank" rel="noopener">The First Program</a>, with a page of the notebook: dates and speed</li>
+    <li>University of Edinburgh, <a href="https://homepages.inf.ed.ac.uk/rni/hase/models/mu_baby/index.html" target="_blank" rel="noopener">HASE model of the Baby</a>: the version of 18 July 1948</li>
+  </ul>
+  <p>The photo behind the screen is the working replica in the Science and Industry Museum in Manchester: <a href="https://commons.wikimedia.org/wiki/File:Manchester_baby_head_on.JPG" target="_blank" rel="noopener">Manchester baby head on</a> by Geni, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, made smaller and shown darker.</p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+<p id="loading">Switching on</p>
+<script src="app.js"></script>
+</html>

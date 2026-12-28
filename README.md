@@ -1,0 +1,59 @@
+# A Million Babies
+
+In 1948 the Manchester Baby was the first computer that ran a program from its own memory: 32 lines with 32 bits, shown as dots and dashes on a green screen. Here you see one of them at its original speed. Then you zoom out, until there are a million, and all of them really run on the GPU.
+
+![One machine](media/one.jpg)
+
+![1,048,576 machines](media/million.jpg)
+
+## Start it
+
+You need a Mac with Apple silicon and JDK 25:
+
+```bash
+./run.sh
+```
+
+When it is ready, the terminal says so: open http://localhost:8190. The first start builds the demo and runs the tests. With [JBang](https://www.jbang.dev), `jbang Babies.java` starts it as well. TornadoVM comes from Maven Central.
+
+To end it, close the page: a few seconds later the server stops too. Ctrl+C in the terminal works as well, and `KEEP=true` keeps the server running without a page. `PORT` changes the port, and `GPU_MEMORY` how much memory the GPU may use at most (4GB).
+
+## What you can do
+
+- **Zoom out** goes from one machine to all of them. Scroll and drag to go anywhere, and click on a machine to fly to it.
+- **Speed**: one instruction a second, to read along; as in 1948; or as fast as the GPU can.
+- **Number** gives the machine in the middle a new number. It looks for its highest factor.
+- **Find a program**: say a number, and the GPU tries random programs until one gives it. The CPU does the same, with plain Java and with the Vector API. Then you can watch the program that was found.
+
+## How it works
+
+1. The program is the one of 21 June 1948, as Tom Kilburn and Geoff Tootill reconstructed it in 1996. It finds the highest factor of a number, only by subtraction.
+2. An exact simulator in plain Java gives the answers from 1948 and takes as many instructions as Tootill published. For one number, 262,144, his article has 2,097,147 where the simulator counts 2,097,157; his other figures only fit the second.
+3. TornadoVM runs 1,048,576 machines at once. A test compares their memory with the simulator, bit for bit, also for random programs.
+4. The program leaves 632 of the 1,024 bits free. The big picture is in these bits: the wall shows the memory of the machine in the middle, live. The answers stay right.
+5. TornadoVM draws the wall as well. The browser only adds the green.
+
+## How fast it is
+
+On a Mac with an M4 Pro:
+
+- 60 pictures a second with 2560 x 1456 pixels, also while zooming, in Chrome.
+- About 17 billion instructions a second when it only computes. One Baby did about 830.
+- Finding a program: about 400 million programs a second on the GPU, 100 million with plain Java on all cores of the CPU, 20 to 30 million with the Vector API. The vectors of this CPU hold only four numbers, and each program reads somewhere else.
+
+`./mvnw test -Dmeasure=true` measures the speed again.
+
+## What it cannot do
+
+- Large numbers are hard to find: up to about 60 it takes a moment, for 1,000 there was nothing among 6.7 billion programs.
+- While the GPU looks for a program, the wall stands still.
+
+## Thanks to
+
+Freddie Williams, Tom Kilburn and Geoff Tootill, who built it.
+
+- Geoff Tootill, [The Original Original Program](https://www.computerconservationsociety.org/resurrection/res20.htm), Resurrection 20, 1998
+- Chris Burton, [Programmer's Reference Manual](https://www.curation.cs.manchester.ac.uk/computer50/www.computer50.org/mark1/prog98/ssemref.html), 1997
+- University of Manchester, [The Baby](https://www.curation.cs.manchester.ac.uk/computer50/www.computer50.org/mark1/new.baby.html) and [The First Program](https://www.curation.cs.manchester.ac.uk/computer50/www.computer50.org/mark1/firstprog.html)
+- University of Edinburgh, [HASE model of the Baby](https://homepages.inf.ed.ac.uk/rni/hase/models/mu_baby/index.html)
+- The photo of the replica in the Science and Industry Museum in Manchester: [Manchester baby head on](https://commons.wikimedia.org/wiki/File:Manchester_baby_head_on.JPG) by Geni, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), made smaller and shown darker. This also holds for the pictures above.

@@ -1,0 +1,50 @@
+* { box-sizing: border-box; margin: 0 }
+html, body { height: 100%; background: #000; color: #c9ecd2; font: 15px/1.45 system-ui, sans-serif; overflow: hidden }
+#replica { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 48% 45%; filter: brightness(.33) saturate(.55); opacity: .8 }
+#wall { mix-blend-mode: screen; position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none }
+#wall:active { cursor: grabbing }
+header, aside, #one, #hunt { text-shadow: 0 0 5px #000, 0 0 12px #000 }
+header { position: fixed; left: 28px; top: 22px; width: 250px; pointer-events: none }
+h1 { font-size: 27px; font-weight: 600; line-height: 1.15; color: #eafff0 }
+h2 { font-size: 13px; font-weight: 600; color: #7fb98f; margin-bottom: 4px }
+#what { margin-top: 9px; color: #a5cfb0 }
+aside { position: fixed; right: 28px; top: 18px; width: 250px; text-align: right; pointer-events: none }
+#many { font-size: 40px; font-weight: 600; line-height: 1.1; color: #6dff93; font-variant-numeric: tabular-nums }
+#screens { color: #a5cfb0; margin-bottom: 14px }
+aside dl { display: grid; grid-template-columns: 1fr auto; gap: 1px 12px; font-size: 13px; font-variant-numeric: tabular-nums }
+aside dt { color: #7fb98f }
+#one { position: fixed; left: 28px; bottom: 78px; width: 250px; pointer-events: none; font-variant-numeric: tabular-nums }
+#does { color: #6dff93; min-height: 3em; white-space: pre-line }
+#hunt { position: fixed; right: 28px; bottom: 78px; width: 250px }
+#hunt p { font-size: 13px; color: #a5cfb0 }
+#find { display: flex; gap: 8px; margin: 8px 0 }
+#find input { width: 84px }
+#race { display: grid; grid-template-columns: 1fr auto; gap: 1px 12px; font-size: 13px; font-variant-numeric: tabular-nums }
+#race dt { color: #7fb98f }
+#race .best { color: #6dff93 }
+#hunt #outcome { color: #6dff93; margin-top: 6px }
+footer { position: fixed; left: 28px; right: 28px; bottom: 18px; pointer-events: none }
+nav { display: flex; gap: 16px; align-items: center; flex-wrap: wrap }
+nav > * { pointer-events: auto }
+#again { display: flex; gap: 8px; align-items: center }
+#about { margin-left: auto }
+button, select, input { font: inherit; font-size: 14px; color: #c9ecd2; background: rgba(10, 38, 18, .85); border: 1px solid #2c6b3d; border-radius: 6px; padding: 5px 13px }
+button, select { cursor: pointer }
+button:hover { background: #17502a }
+.main { background: #6dff93; border-color: #6dff93; color: #04140a; font-weight: 600; min-width: 128px }
+.main:hover { background: #a5ffbd }
+:focus-visible { outline: 2px solid #c9ffd8; outline-offset: 2px }
+dialog { margin: auto; max-width: 700px; max-height: 86vh; overflow: auto; background: #06170c; color: #c9ecd2; border: 1px solid #2c6b3d; border-radius: 10px; padding: 26px 30px }
+dialog::backdrop { background: rgba(0, 0, 0, .65) }
+dialog h2 { font-size: 18px; color: #eafff0; margin: 6px 0 10px }
+dialog h2:not(:first-child) { margin-top: 20px }
+dialog dt { font-weight: 600; margin-top: 10px }
+dialog dd, dialog p, dialog li { margin: 0; color: #a5cfb0 }
+dialog ul + p { margin-top: 10px }
+dialog ul { padding-left: 18px; margin-top: 6px }
+a { color: #6dff93 }
+dialog form { margin-top: 18px; text-align: right }
+#loading { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #6dff93; font-size: 18px }
+@media (max-width: 1100px) { header, #one, #hunt, aside { text-shadow: 0 0 6px #000, 0 0 12px #000 } }
+@media (max-width: 760px) { #what, #one, #hunt, aside dl { display: none } header { left: 16px; width: 150px } aside { right: 16px; width: 170px } #many { font-size: 26px } footer { left: 16px; right: 16px } nav { gap: 8px } #about { margin-left: 0 } }
+@media (max-height: 620px) { #hunt { display: none } }
