@@ -8,13 +8,20 @@ In 1948 the Manchester Baby was the first computer that ran a program from its o
 
 ## Start it
 
-You need a Mac with Apple silicon and JDK 25:
+You need a Mac with Apple silicon. With [JBang](https://www.jbang.dev), without cloning anything:
 
 ```bash
+jbang baby1948@kotselidis/baby1948
+```
+
+Or from a clone, with JDK 25:
+
+```bash
+git clone https://github.com/kotselidis/baby1948 && cd baby1948
 ./run.sh
 ```
 
-When it is ready, the terminal says so: open http://localhost:8190. The first start builds the demo and runs the tests. With [JBang](https://www.jbang.dev), `jbang Baby1948.java` starts it as well. TornadoVM comes from Maven Central. When the narrator speaks for the first time, 164 MB are downloaded for the voice, only once, to `~/.cache/baby1948`.
+When it is ready, the terminal says so: open http://localhost:8190. JBang fetches JDK 25 if you do not have it, and TornadoVM comes from Maven Central. `./run.sh` also runs the tests on its first start. When the narrator speaks for the first time, 164 MB are downloaded for the voice, only once, to `~/.cache/baby1948`.
 
 To end it, close the page: a few seconds later the server stops too. Ctrl+C in the terminal works as well, and `KEEP=true` keeps the server running without a page. `PORT` changes the port, and `GPU_MEMORY` how much memory the GPU may use at most (4GB).
 
