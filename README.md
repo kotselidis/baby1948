@@ -20,11 +20,11 @@ To end it, close the page: a few seconds later the server stops too. Ctrl+C in t
 
 ## What you can do
 
-- **Tutorial** explains the machine in 11 short lessons, from a single bit to the first program of 1948. A narrator reads them to you, and you try each thing yourself. **Voice on** switches the narrator off.
+- **Tutorial** explains the machine in 11 short lessons, from a single bit to the first program of 1948. A narrator reads them to you, and you try each thing yourself. **Voice on** switches him off.
 - On the right you see the program of the machine, live while it runs. **Program** stops it, so that you can write your own. Type instructions or numbers into the 32 lines, or click on the dots in the round screen to switch single bits. **Run**, **Step** and **From the start** do what they say, and each step is explained in plain words. There are examples to begin with: an addition, a countdown, a multiplication, and the first program.
 - **Zoom out** goes from one machine to all of them. Scroll and drag to go anywhere, and click on a machine to fly to it.
-- **Webcam** turns the wall into a mirror: each machine is one point of the picture. The pictures stay on your computer and are not saved.
-- **Speed**: one instruction a second, to read along; as in 1948; or as fast as the GPU can.
+- **Webcam** turns the wall into a mirror: each machine is one point of the picture, and switches on more of its free bits where it is bright. The narrator explains it. The pictures stay on your computer and are not saved.
+- **Speed**: as the narrator speaks, one instruction after the other, while he says what each one does; one instruction a second; as in 1948; or as fast as the GPU can.
 - **Number** gives the machine in the middle a new number. It looks for its highest factor.
 - **Find a program**: say a number, and the GPU tries random programs until one gives it. The CPU does the same, with plain Java and with the Vector API. Then you can watch the program that was found.
 
@@ -40,7 +40,7 @@ To end it, close the page: a few seconds later the server stops too. Ctrl+C in t
 4. The program leaves 632 of the 1,024 bits free. The big picture is in these bits: the wall shows the memory of the machine in the middle, live, or your webcam. The answers stay right.
 5. TornadoVM draws the wall as well. The browser only adds the green.
 6. Your own program runs on the GPU too, on the machine in the middle. A test runs all examples in the simulator and compares the answers with what the lessons say.
-7. The narrator is a synthetic voice: Kokoro, a speech network with 82 million parameters, in jinfer on the CPU. Everything stays on your computer.
+7. The narrator is a synthetic voice: Kokoro, a speech network with 82 million parameters, in jinfer on the CPU. The man is British; [sounds.py](scripts/sounds.py) gives his dictionary vowels of the north of England. It is not the voice of a real person from Manchester. Everything stays on your computer.
 
 ## How fast it is
 

@@ -3,7 +3,7 @@ const FUNCTIONS = ['JMP', 'JRP', 'LDN', 'STO', 'SUB', 'SUB', 'CMP', 'STP'], ALSO
 const now = { store: new Int32Array(32), a: 0, line: 0, stopped: false, count: 0, last: -1, news: '' }
 let source = null // the program as it was written; null: take the one that the machine has
 let codes = [] // which lines were written as an instruction
-let foresaw = false, changed = false, loads = 0, order = null, steps = 0, pace = '0.0048'
+let tells = false, talking = false, rest = 0, foresaw = false, changed = false, loads = 0, order = null, steps = 0, pace = '0.0048'
 const tutorial = fetch('tutorial.json').then(r => r.json())
 let known = {}
 tutorial.then(t => {
@@ -11,6 +11,8 @@ tutorial.then(t => {
   $('examples').append(...t.programs.filter(p => !p.hidden).map(p => new Option(p.title, p.id)))
 })
 
+const TOLD = '0.00001' // the machine waits for the narrator
+const paced = () => $('speed').value === TOLD
 const minus = n => count(n).replace('-', '−')
 const codeOf = word => { const f = word >>> 13 & 7, s = word & 31; return f !== 5 && word === (f << 13 | s) ? FUNCTIONS[f] + (f < 6 ? ' ' + s : '') : null }
 const textOf = (word, code) => (code && codeOf(word)) || (word ? String(word) : '')
@@ -51,23 +53,40 @@ function machine(head, view) {
   const did = head[37], from = now.line + 1 & 31, before = now.store.slice(), a = now.a
   now.store.set(head.subarray(0, 32)); now.a = head[32]; now.line = head[33] & 31; now.stopped = head[34] > 0; now.count += did
   if (!source) adopt(head[35])
-  if (did === 1 && !view.first) { now.last = from; now.news = happened(from, before[from], a, now) } else if (did) { now.last = view.first && !now.stopped ? now.line : -1; now.news = '' }
+  if (did === 1 && !view.first) { now.last = from; now.news = happened(from, before[from], a, now); tells = paced() || !+$('speed').value } else if (did) { now.last = view.first && !now.stopped ? now.line : -1; now.news = '' }
   document.body.classList.toggle('near', near())
   if (near()) { list(); lesson() }
   if (did || view.loads) foresaw = false
-  if (programming && !foresaw && !+$('speed').value && !LESSON() && !now.stopped && pressed('voice')) { foresaw = true; sentences(ahead()).forEach(t => sound(t).catch(() => {})) }
+  if (near() && programming && !foresaw && (paced() || !+$('speed').value) && !now.stopped && !loads && pressed('voice')) {
+    foresaw = true
+    prepare(ahead(8))
+  }
+  if (paced() && near() && !loads && !order && !steps && !talking && !now.stopped && performance.now() > rest) { steps = 1; rest = performance.now() + 1400 }
 }
-/** What the next step will say, so that the narrator is ready for it. */
-function ahead() {
-  const from = now.line + 1 & 31, word = now.store[from], f = word >>> 13 & 7, v = now.store[word & 31]
-  const a = f === 2 ? -v | 0 : f === 4 || f === 5 ? now.a - v | 0 : now.a
-  return happened(from, word, now.a, { a, line: (f === 0 ? v : f === 1 ? from + v : f === 6 && a < 0 ? from + 1 : from) & 31 })
+/** One after the other, the nearest first, until the machine is somewhere else. */
+let preparing = 0
+async function prepare(texts) {
+  const mine = ++preparing
+  try { for (const t of texts) { if (mine !== preparing) return; await sound(t) } } catch { /* then he says it a little later */ }
+}
+/** What the next steps will say, so that the narrator is ready for them. */
+function ahead(many) {
+  const store = now.store.slice(), texts = []
+  let { a, line } = now
+  for (let n = 0; n < many; n++) {
+    const from = line + 1 & 31, word = store[from], f = word >>> 13 & 7, s = word & 31, v = store[s], before = a
+    if (f === 2) a = -v | 0; else if (f === 4 || f === 5) a = a - v | 0; else if (f === 3) store[s] = a
+    line = (f === 0 ? v : f === 1 ? from + v : f === 6 && a < 0 ? from + 1 : from) & 31
+    texts.push(happened(from, word, before, { a, line }))
+    if (f === 7) break
+  }
+  return texts
 }
 function happened(line, word, a, now) {
   const f = word >>> 13 & 7, s = word & 31, next = now.line + 1 & 31
-  return `Line ${line} ` + [`jumps. Line ${next} is next.`, `jumps. Line ${next} is next.`, `loads line ${s} and turns the sign. The accumulator is now ${minus(now.a)}.`, `stores ${minus(now.a)} in line ${s}.`,
-    `takes away ${minus(a - now.a | 0)}, from line ${s}. The accumulator is now ${minus(now.a)}.`, `takes away ${minus(a - now.a | 0)}, from line ${s}. The accumulator is now ${minus(now.a)}.`,
-    now.a < 0 ? `looks at the accumulator. It is below zero, so line ${line + 1 & 31} is skipped.` : `looks at the accumulator. It is not below zero, so line ${next} is next.`, 'stops the machine.'][f]
+  return `Line ${line} ` + [`jumps to line ${next}.`, `jumps to line ${next}.`, `loads line ${s} and turns the sign: ${minus(now.a)}.`, `stores ${minus(now.a)} in line ${s}.`,
+    `subtracts line ${s}: ${minus(now.a)}.`, `subtracts line ${s}: ${minus(now.a)}.`,
+    now.a < 0 ? `finds it below zero, and skips line ${line + 1 & 31}.` : 'finds it not below zero, and goes on.', 'stops the machine.'][f]
 }
 /** Takes over what the machine runs already. */
 function adopt(number) {
@@ -127,16 +146,15 @@ function list() {
   const runs = +$('speed').value > 0 && !now.stopped
   put($('run'), runs ? 'Stop' : 'Run'); $('step').disabled = now.stopped
   put($('sum'), minus(now.a))
-  put($('news'), now.stopped ? `The program has ended after ${count(now.count)} instructions.` : +$('speed').value > .05 ? 'It runs.' : now.news || (now.count ? `Stopped. Line ${next} is next.` : 'Ready. Line 1 is the first one.'))
+  put($('news'), now.stopped && !(now.news && talking) ? `The program has ended after ${count(now.count)} instructions.` : +$('speed').value > .05 ? 'It runs.' : now.news || (now.count ? `Stopped. Line ${next} is next.` : 'Ready. Line 1 is the first one.'))
 }
 const restart = () => source && load(source, codes)
 $('run').onclick = () => {
-  if ($('run').textContent === 'Stop') { $('speed').value = '0'; program(true); return }
+  if ($('run').textContent === 'Stop') { if (paced()) hush(); $('speed').value = '0'; program(true); return }
   if (now.stopped) restart()
   $('speed').value = LESSON()?.speed ?? pace
 }
-let tells = false
-$('step').onclick = () => { program(true); $('speed').value = '0'; steps++; tells = pressed('voice') && !LESSON() }
+$('step').onclick = () => { program(true); $('speed').value = '0'; steps++ }
 $('reset').onclick = () => { program(true); $('speed').value = '0'; restart() }
 $('speed').onchange = () => { if (+$('speed').value) pace = $('speed').value; if (near() && now.stopped && +$('speed').value) restart() }
 $('examples').onchange = () => { const p = known[$('examples').value]; if (!p) return; program(true); const { word, code } = parse(p.lines); clean(); $('speed').value = '0'; changed = true; load(word, code); $('news').textContent = p.about; about = p.about }
@@ -165,6 +183,7 @@ function program(on) {
   if (programming === on) return
   programming = on
   document.body.classList.toggle('programming', on); $('program').setAttribute('aria-pressed', on)
+  if (on && document.body.classList.contains('mirror')) mirror(false)
   if (on) { $('speed').value = '0'; clean() } else { canvas.style.cursor = ''; $('spot').textContent = '' }
   const [x, y] = middle(chosen)
   if (on || !isOut()) go(nearest(), x, y, on && isOut() ? 6 : 1.2)
@@ -172,43 +191,57 @@ function program(on) {
 $('program').onclick = () => { if (programming) { teach(-1); program(false); $('speed').value = '1'; if (now.stopped) restart() } else program(true) }
 
 // ---- the narrator
-const narrator = new Audio(), sounds = new Map()
+// One line to the loudspeaker stays open. If each sentence opened its own, wireless headphones would wake up anew each time, and the voice would fall behind.
+const sounds = new Map()
+let air, loud, saying = null
+function speaker() {
+  if (!air) {
+    air = new AudioContext(); loud = new GainNode(air); loud.connect(air.destination)
+    const silence = new ConstantSourceNode(air, { offset: 0 }); silence.connect(loud); silence.start()
+  }
+  return air.resume()
+}
+addEventListener('pointerdown', () => { if (pressed('voice')) speaker() })
+const wait = seconds => new Promise(r => setTimeout(r, Math.max(0, seconds * 1000)))
 const pressed = id => $(id).getAttribute('aria-pressed') === 'true'
 let telling = 0
 const sound = text => {
   if (!sounds.has(text)) {
-    sounds.set(text, fetch('/api/say', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: text }).then(r => { if (!r.ok) throw new Error(r.status); return r.blob() }).then(URL.createObjectURL))
+    sounds.set(text, fetch('/api/say', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: text }).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer() }).then(b => { if (!air) speaker(); return air.decodeAudioData(b) }))
     sounds.get(text).catch(() => sounds.delete(text))
   }
   return sounds.get(text)
 }
 const sentences = text => text.replaceAll('−', '-').split(/(?<=[.!?]) +/)
-function hush() { telling++; narrator.pause(); put($('listen'), 'Listen'); $('voicing').textContent = ''; follow(null) }
+function hush() { telling++; talking = false; saying?.stop(); saying = null; put($('listen'), 'Listen'); $('voicing').textContent = ''; follow(null) }
 /** Lights up the sentence that is being said, and shows the frames that belong to it. @param n null when nobody speaks */
 function follow(where, n) {
   document.querySelectorAll('.said').forEach(s => s.classList.remove('said'))
-  if (where) where.children[n]?.classList.add('said')
+  if (where) (where.children[n] ?? where).classList.add('said')
   if (!where || where === $('lesson')) for (const f of frames) f.box.style.visibility = where && f.from > n ? 'hidden' : ''
 }
 const spans = (e, text) => e.replaceChildren(...text.split(/(?<=[.!?]) +/).flatMap((t, n) => { const s = document.createElement('span'); s.textContent = t; return [s, ' '] }))
 async function say(text, where = null) {
   hush()
   const mine = telling
+  talking = true
   put($('listen'), 'Quiet')
   const slow = setTimeout(() => { if (mine === telling) $('voicing').textContent = 'The narrator is getting ready' }, 700)
   try {
     const all = sentences(text)
+    let end = 0
     for (let n = 0; n < all.length; n++) {
-      const url = await sound(all[n])
-      if (mine !== telling) return
+      const piece = await sound(all[n])
       if (all[n + 1]) sound(all[n + 1]).catch(() => {}) // so that it is ready
-      narrator.src = url
-      const over = new Promise((end, wrong) => { narrator.onended = end; narrator.onerror = () => wrong(new Error('sound')) })
-      over.catch(() => {})
-      await narrator.play()
+      if (air.state !== 'running') await Promise.race([speaker(), wait(1)])
+      if (mine !== telling) return
+      if (air.state !== 'running') throw new DOMException('', 'NotAllowedError')
+      const begin = Math.max(air.currentTime + .02, end), source = new AudioBufferSourceNode(air, { buffer: piece })
+      source.connect(loud); source.start(begin); saying = source; end = begin + piece.duration
+      await wait(begin - air.currentTime + (air.outputLatency || 0)) // now it is in the ears
       if (mine !== telling) return
       $('voicing').textContent = ''; follow(where, n)
-      await over
+      await wait(end - air.currentTime - (all[n + 1] ? .12 : 0))
       if (mine !== telling) return
     }
     put($('listen'), 'Listen'); follow(null)
@@ -216,9 +249,9 @@ async function say(text, where = null) {
     if (mine !== telling) return
     put($('listen'), 'Listen'); follow(null)
     $('voicing').textContent = e.name === 'NotAllowedError' ? 'Your browser blocked the voice. Press Listen.' : 'The narrator cannot speak now. You can read along.'
-  } finally { clearTimeout(slow) }
+  } finally { clearTimeout(slow); if (mine === telling) talking = false }
 }
-$('voice').onclick = () => { const on = !pressed('voice'); $('voice').setAttribute('aria-pressed', on); put($('voice'), on ? 'Voice on' : 'Voice off'); if (!on) hush(); else if (LESSON()) say(LESSON().text, $('lesson')) }
+$('voice').onclick = () => { const on = !pressed('voice'); $('voice').setAttribute('aria-pressed', on); put($('voice'), on ? 'Voice on' : 'Voice off'); if (!on) air?.suspend(); if (!on) hush(); else if (document.body.classList.contains('mirror')) mirror(true); else if (LESSON()) say(LESSON().text, $('lesson')) }
 
 // ---- the tutorial
 let lessons = [], at = -1, solved = false, about = ''
@@ -234,6 +267,7 @@ async function teach(n) {
   if (n >= lessons.length) n = -1
   at = n; solved = false
   const l = LESSON()
+  if (l) document.body.classList.remove('mirror')
   document.body.classList.toggle('learning', !!l); $('tutorial').setAttribute('aria-pressed', !!l)
   marks(l?.marks ?? [])
   if (!l) { having = ''; return }
@@ -253,10 +287,11 @@ async function teach(n) {
 }
 /** Looks if the visitor has done what the lesson asks for. */
 function lesson() {
-  if (tells && now.news) { tells = false; say(now.news) }
   const l = LESSON(), t = l?.task
-  if (!t || solved || order || steps) return
-  if (t.steps && now.count < t.steps || t.stopped && !now.stopped || t.changed && !changed || t.line !== undefined && now.store[t.line] !== t.is) return
+  if (order || steps) return
+  const news = tells && now.news
+  tells = false
+  if (!t || solved || t.steps && now.count < t.steps || t.stopped && !now.stopped || t.changed && !changed || t.line !== undefined && now.store[t.line] !== t.is) { if (news && pressed('voice')) say(news, $('news')); return }
   solved = true
   const text = l.done.replace('{A}', minus(now.a))
   spans($('good'), text); $('onward').classList.add('main')
@@ -265,7 +300,18 @@ function lesson() {
 $('tutorial').onclick = () => { if (at >= 0) teach(-1); else teach(0) }
 $('onward').onclick = () => teach(at + 1)
 $('back').onclick = () => teach(at - 1)
-$('listen').onclick = () => { if ($('listen').textContent === 'Quiet') hush(); else if (solved) say($('good').textContent.trim(), $('good')); else say(LESSON().text, $('lesson')) }
+$('listen').onclick = () => { if ($('listen').textContent === 'Quiet') hush(); else if (document.body.classList.contains('mirror')) tutorial.then(t => say(t.webcam.text, $('lesson'))); else if (solved) say($('good').textContent.trim(), $('good')); else say(LESSON().text, $('lesson')) }
+
+/** Explains the webcam, in the same place as a lesson. */
+async function mirror(on) {
+  if (on) { await teach(-1); program(false) }
+  document.body.classList.toggle('mirror', on)
+  hush()
+  if (!on) return
+  const { webcam } = await tutorial
+  $('place').textContent = 'Webcam'; $('title').textContent = webcam.title; spans($('lesson'), webcam.text); $('good').textContent = ''
+  if (pressed('voice')) say(webcam.text, $('lesson'))
+}
 
 // ---- frames around the dots that a lesson talks about
 let frames = []

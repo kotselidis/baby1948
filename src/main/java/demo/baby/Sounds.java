@@ -11,21 +11,21 @@ import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
 
-/** How English words sound, for what the narrator says freely. The dictionary and most rules come from Misaki, which the voice was trained with. */
+/** How English words sound in the north of England. The dictionary and most rules come from Misaki, which the voice was trained with; scripts/sounds.py gives it the northern vowels. */
 final class Sounds {
 
     /** @param end how it sounds before a pause, or the same */
     private record Word(String sound, String end) {
     }
 
-    private static final String VOWELS = "AIOQWYaiuæɑɒɔəɛɜɪʊʌᵻ", BEFORE_T = "AIOWYiuæɑəɛɪɹʊʌ";
+    private static final String VOWELS = "AIOQWYaiuæɑɒɔəɛɜɪʊʌᵻ";
     private static final int BREATH = 190; // sounds that are said without a pause
     private static final Pattern PIECE = Pattern.compile("[\\p{L}]+(?:'\\p{L}+)*'?|[.,!?;:—…]|\\S");
     private static final String[] ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
     private static final String[] TENS = "zero ten twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
     private static final Map<String, String> ORDINALS = Map.of("one", "first", "two", "second", "three", "third", "five", "fifth", "eight", "eighth", "nine", "ninth", "twelve", "twelfth");
     /** Names that the dictionary does not know. */
-    private static final Map<String, String> NAMES = Map.of("kilburn", "kˈɪlbəɹn", "tootill", "tˈutɪl", "tornadovm", "tɔɹnˌAdOvˌiˈɛm");
+    private static final Map<String, String> NAMES = Map.of("kilburn", "kˈɪlbɜːn", "tootill", "tˈuːtɪl", "tornadovm", "tɔɹnˌAdOvˌiˈɛm");
 
     private final Map<String, Word> words = new HashMap<>(400_000);
 
@@ -99,10 +99,10 @@ final class Sounds {
             case "an": return "ɐn";
             case "i": return "ˌI";
             case "the": return vowel ? "ði" : "ðə";
-            case "to": return pause ? "tˈu" : vowel ? "tʊ" : "tə";
+            case "to": return pause ? "tˈuː" : vowel ? "tʊ" : "tə";
             case "in": return pause ? "ˈɪn" : "ɪn";
             case "used": if (follows.equals("to")) {
-                return "jˈust";
+                return "jˈuːst";
             }
             default:
         }
@@ -144,7 +144,7 @@ final class Sounds {
             }
             if (stem != null) {
                 char last = stem.charAt(stem.length() - 1);
-                return stem + ("ptkfθ".indexOf(last) >= 0 ? "s" : "szʃʒʧʤ".indexOf(last) >= 0 ? "ᵻz" : "z");
+                return stem + ("ptkfθ".indexOf(last) >= 0 ? "s" : "szʃʒʧʤ".indexOf(last) >= 0 ? "ɪz" : "z");
             }
             if (word.endsWith("'s")) {
                 stem = guess(word.substring(0, word.length() - 2));
@@ -154,11 +154,11 @@ final class Sounds {
             stem = base(word.substring(0, word.length() - 2), pause);
             if (stem != null) {
                 char last = stem.charAt(stem.length() - 1);
-                return "pkfθʃsʧ".indexOf(last) >= 0 ? stem + "t" : last == 'd' ? stem + "ᵻd" : last == 't' || last == 'T' ? soft(stem) + "ᵻd" : stem + "d";
+                return "pkfθʃsʧ".indexOf(last) >= 0 ? stem + "t" : last == 'd' ? stem + "ɪd" : last == 't' || last == 'T' ? stem + "ɪd" : stem + "d";
             }
         } else if (word.endsWith("ing") && word.length() > 5) {
             stem = base(word.substring(0, word.length() - 3), pause);
-            return stem == null ? null : soft(stem) + "ɪŋ";
+            return stem == null ? null : stem + "ɪŋ";
         }
         return null;
     }
@@ -168,12 +168,6 @@ final class Sounds {
         stem = stem == null ? known(cut + "e", pause) : stem;
         int n = cut.length();
         return stem == null && n > 3 && cut.charAt(n - 1) == cut.charAt(n - 2) ? known(cut.substring(0, n - 1), pause) : stem;
-    }
-
-    /** Americans say the T of "sitting" nearly like a D. */
-    private static String soft(String stem) {
-        int n = stem.length();
-        return n > 1 && stem.charAt(n - 1) == 't' && BEFORE_T.indexOf(stem.charAt(n - 2)) >= 0 ? stem.substring(0, n - 1) + "T" : stem;
     }
 
     private String letters(String word) {
@@ -186,11 +180,11 @@ final class Sounds {
         return last < 0 ? all.toString() : all.replace(last, last + 1, "ˈ").toString();
     }
 
-    private static final String[][] SPELLED = {{"tion", "ʃən"}, {"sch", "sk"}, {"igh", "I"}, {"ch", "k"}, {"sh", "ʃ"}, {"th", "θ"}, {"ph", "f"}, {"ck", "k"}, {"qu", "kw"}, {"ng", "ŋ"}, {"gh", "ɡ"}, {"wh", "w"}, {"ee", "i"}, {"ea", "i"}, {"oo", "u"}, {"ou", "W"}, {"ow", "O"},
-        {"ai", "A"}, {"ay", "A"}, {"ei", "A"}, {"ey", "A"}, {"ae", "i"}, {"oi", "Y"}, {"oy", "Y"}, {"au", "ɔ"}, {"aw", "ɔ"}, {"ar", "ɑɹ"}, {"er", "əɹ"}, {"ir", "ɪɹ"}, {"or", "ɔɹ"}, {"ur", "ɜɹ"}, {"ce", "sɛ"}, {"ci", "sɪ"}, {"a", "ɑ"}, {"b", "b"}, {"c", "k"},
-        {"d", "d"}, {"e", "ɛ"}, {"f", "f"}, {"g", "ɡ"}, {"h", "h"}, {"i", "ɪ"}, {"j", "ʤ"}, {"k", "k"}, {"l", "l"}, {"m", "m"}, {"n", "n"}, {"o", "O"}, {"p", "p"}, {"q", "k"}, {"r", "ɹ"}, {"s", "s"}, {"t", "t"}, {"u", "u"}, {"v", "v"}, {"w", "w"}, {"x", "ks"}, {"y", "i"}, {"z", "z"}};
+    private static final String[][] SPELLED = {{"tion", "ʃən"}, {"sch", "sk"}, {"igh", "I"}, {"ch", "k"}, {"sh", "ʃ"}, {"th", "θ"}, {"ph", "f"}, {"ck", "k"}, {"qu", "kw"}, {"ng", "ŋ"}, {"gh", "ɡ"}, {"wh", "w"}, {"ee", "i"}, {"ea", "i"}, {"oo", "u"}, {"ou", "W"}, {"ow", "Q"},
+        {"ai", "A"}, {"ay", "A"}, {"ei", "A"}, {"ey", "A"}, {"ae", "i"}, {"oi", "Y"}, {"oy", "Y"}, {"au", "ɔ"}, {"aw", "ɔ"}, {"ar", "ɑː"}, {"er", "ə"}, {"ir", "ɜː"}, {"or", "ɔː"}, {"ur", "ɜː"}, {"ce", "sɛ"}, {"ci", "sɪ"}, {"a", "a"}, {"b", "b"}, {"c", "k"},
+        {"d", "d"}, {"e", "ɛ"}, {"f", "f"}, {"g", "ɡ"}, {"h", "h"}, {"i", "ɪ"}, {"j", "ʤ"}, {"k", "k"}, {"l", "l"}, {"m", "m"}, {"n", "n"}, {"o", "Q"}, {"p", "p"}, {"q", "k"}, {"r", "ɹ"}, {"s", "s"}, {"t", "t"}, {"u", "u"}, {"v", "v"}, {"w", "w"}, {"x", "ks"}, {"y", "i"}, {"z", "z"}};
 
-    /** For names of small moons, which come from all languages: as it is written, and strongest at the last vowel but one. */
+    /** For words that the dictionary does not know: as it is written, and strongest at the last vowel but one. */
     static String guess(String word) {
         String rest = java.text.Normalizer.normalize(word.toLowerCase(), java.text.Normalizer.Form.NFD).replaceAll("[^a-z]", "").replaceAll("([b-df-hj-np-tv-z])\\1", "$1");
         rest = rest.length() > 4 ? rest.replaceFirst("(?<=[^aeiou])e$", "") : rest;
@@ -273,7 +267,7 @@ final class Sounds {
             return TENS[(int) n / 10] + (n % 10 == 0 ? "" : " " + ONES[(int) n % 10]);
         }
         if (n < 1000) {
-            return ONES[(int) n / 100] + " hundred" + (n % 100 == 0 ? "" : " " + count(n % 100));
+            return ONES[(int) n / 100] + " hundred" + (n % 100 == 0 ? "" : " and " + count(n % 100));
         }
         long size = 1000;
         String[] names = {"thousand", "million", "billion", "trillion"};

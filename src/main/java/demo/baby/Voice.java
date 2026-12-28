@@ -12,8 +12,6 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.Response;
 import java.lang.foreign.Arena;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
@@ -42,12 +40,11 @@ public class Voice {
 
     private static final Logger LOG = Logger.getLogger("Voice");
     private static final String FROM = "https://huggingface.co/simonfxr/kokoro.cpp-GGUF/resolve/c64650d0950e0b718b6eeb2f18620e25daf5c90b/";
-    private static final double SPEED = 0.88; // calm
+    private static final double SPEED = 1;
     private static final double PAUSE = 0.3; // seconds between two breaths
     private static final String MODEL = "voice/kokoro-82m-f16.gguf";
     private static final int LONGEST = 800; // letters
-    /** Half of a warm voice and half of one that nearly whispers. */
-    private static final Map<String, String> VOICES = Map.of("af_heart", "c2f44076dfb8f9c098a85d634f6d6b46b038f80e3afdf695ff3b90f6d9ef473f", "af_nicole", "04bee67dd22b1eb687e50187c6851db96b6a1ebeee96daf5ec9448427a1bce42");
+    private static final String MAN = "bm_fable", MAN_SUM = "5d870c3b12412cd5139797966ed17913180f523b79c4bc6c3afed1c5b97ec0c1";
 
     @ConfigProperty(name = "babies.store")
     String folder;
@@ -96,11 +93,14 @@ public class Voice {
         }
     }
 
-    /** Every sentence of the tutorial that is always the same. The page cuts the texts in the same way. */
+    /** Every sentence of the tutorial, and about the webcam, that is always the same. The page cuts the texts in the same way. */
     static Set<String> lessons() {
         try (var in = Voice.class.getResourceAsStream("/META-INF/resources/tutorial.json")) {
             var all = new LinkedHashSet<String>();
-            for (var lesson : new ObjectMapper().readTree(in).get("lessons")) {
+            var file = new ObjectMapper().readTree(in);
+            var texts = new ArrayList<>(List.of(file.get("webcam")));
+            file.get("lessons").forEach(texts::add);
+            for (var lesson : texts) {
                 for (String text : List.of(lesson.get("text").asString(), lesson.path("done").asString(""))) {
                     if (!text.isEmpty() && !text.contains("{")) {
                         all.addAll(List.of(text.split("(?<=[.!?]) +")));
@@ -149,7 +149,7 @@ public class Voice {
         if (!lessons.contains(text)) {
             return make(text);
         }
-        var file = java.nio.file.Path.of(folder, "voice", "lessons", UUID.nameUUIDFromBytes((SPEED + " " + PAUSE + " " + text).getBytes(StandardCharsets.UTF_8)) + ".wav");
+        var file = java.nio.file.Path.of(folder, "voice", "lessons", UUID.nameUUIDFromBytes((MAN + " " + SPEED + " " + PAUSE + " " + text).getBytes(StandardCharsets.UTF_8)) + ".wav");
         if (Files.exists(file)) {
             return Files.readAllBytes(file);
         }
@@ -175,13 +175,8 @@ public class Voice {
                 LOG.info("Getting the narrator's voice, 164 MB, only this once");
             }
             var model = store.get(MODEL, FROM + "kokoro-82m-f16.gguf", "597926de84f5550e1526ce0abde4e496209d464afc9274d8603d14f3c04d1f67", n -> { });
-            var voices = new ArrayList<byte[]>();
-            for (var voice : VOICES.entrySet()) {
-                String name = "kokoro-voice-" + voice.getKey() + ".gguf";
-                voices.add(Files.readAllBytes(store.get("voice/" + name, FROM + "voices/" + name, voice.getValue(), n -> { })));
-            }
-            var soft = Files.write(store.path("voice/soft.gguf"), blend(voices.get(0), voices.get(1)));
-            speech = Kokoro.load(model, soft, Arena.ofAuto());
+            String name = "kokoro-voice-" + MAN + ".gguf";
+            speech = Kokoro.load(model, store.get("voice/" + name, FROM + "voices/" + name, MAN_SUM, n -> { }), Arena.ofAuto());
             state = speech.newState();
             tokens = new HashMap<>();
             String[] all = speech.configuration().tokens();
@@ -201,20 +196,6 @@ public class Voice {
         byte[] wav = wav(parts, rate);
         LOG.debugf("%.0f s of speech in %.1f s on the CPU", (wav.length - 44) / 2.0 / rate, (System.nanoTime() - begin) / 1e9);
         return wav;
-    }
-
-    /** A voice is a table of 510 x 256 numbers at the end of its file. The one in the middle between two voices is a voice too. */
-    static byte[] blend(byte[] one, byte[] other) {
-        int table = 510 * 256 * Float.BYTES, head = one.length - table;
-        if (one.length != other.length || head < 0) {
-            throw new IllegalArgumentException("These voices do not fit together");
-        }
-        var both = ByteBuffer.wrap(one.clone()).order(ByteOrder.LITTLE_ENDIAN);
-        var second = ByteBuffer.wrap(other).order(ByteOrder.LITTLE_ENDIAN);
-        for (int i = head; i < one.length; i += Float.BYTES) {
-            both.putFloat(i, (both.getFloat(i) + second.getFloat(i)) / 2);
-        }
-        return both.array();
     }
 
     /** Cuts off the silence at both ends, so that the voice begins together with its text. Soft sounds right at the edge stay. */

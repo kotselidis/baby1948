@@ -98,7 +98,7 @@ const ask = () => {
     asked++; move()
     const o = orders()
     views.push({ x: eye.x, y: eye.y, scale: Math.exp(eye.far), chosen, others: others(), loads: o.loads, first: o.loads && o.step > 0 })
-    socket.send(JSON.stringify({ x: eye.x, y: eye.y, scale: Math.exp(eye.far) / ratio, width: size[0], height: size[1], speed: +$('speed').value, still: still(), others: others(), chosen, again, camera: !!film, program: o.program, step: o.step }))
+    socket.send(JSON.stringify({ x: eye.x, y: eye.y, scale: Math.exp(eye.far) / ratio, width: size[0], height: size[1], speed: paced() ? 0 : +$('speed').value, still: still(), others: others(), chosen, again, camera: !!film, program: o.program, step: o.step }))
     again = 0
   }
 }
@@ -176,6 +176,7 @@ async function startFilm() {
   const video = Object.assign(document.createElement('video'), { srcObject: stream, muted: true, playsInline: true })
   const line = new WebSocket(`ws://${location.host}/camera`)
   film = { stream, video, line }
+  mirror(true); if (+$('speed').value < .05) $('speed').value = '1'
   const mine = film
   stream.getVideoTracks()[0].onended = line.onclose = () => { if (film === mine) stopFilm() }
   $('webcam').setAttribute('aria-pressed', true)
@@ -193,6 +194,7 @@ async function startFilm() {
 function stopFilm() {
   const { stream, line } = film
   film = null
+  mirror(false)
   stream.getTracks().forEach(t => t.stop()); line.close()
   $('webcam').setAttribute('aria-pressed', false); name()
 }

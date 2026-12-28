@@ -11,6 +11,8 @@
     { "id": "five", "title": "Only a 5", "hidden": true, "lines": { "10": "5" } },
     { "id": "empty", "title": "Empty", "about": "All 32 lines are yours.", "lines": {} }
   ],
+  "webcam": { "title": "A mirror of a million Babies",
+    "text": "Now the wall is your mirror. Each Baby is only one point of your picture. The first program does not need the whole memory: 632 of the 1,024 bits are free. Where your picture is bright, a Baby switches on more of its free bits. Where it is dark, fewer. All the time it goes on calculating, and its answers stay right. Scroll in, and you see that your picture is made of dots and dashes. Your picture stays on this computer, and nothing is saved." },
   "lessons": [
     { "title": "The memory", "program": "first",
       "text": "This round glass is the memory of the Baby. It has 32 lines, and each line has 32 bits. A dash is a one, and a dot is a zero. Both the program and its numbers are in there. That was new in 1948.",
@@ -37,7 +39,7 @@
     { "title": "Stop",
       "text": "Line 5 says stop. The answer stays in the accumulator, and people read it from the screen. There was no printer. Press Step.",
       "task": { "stopped": true }, "done": "Your first program has ended." },
-    { "title": "Your turn", "program": "add",
+    { "title": "Your turn", "program": "add", "speed": "0.00001",
       "text": "Now change it. Type another number into line 10 or line 11 in the list, and press Run.",
       "marks": [{ "lines": [10, 11], "bits": [0, 31], "says": "Your numbers" }],
       "task": { "changed": true, "stopped": true }, "done": "The answer is {A}." },

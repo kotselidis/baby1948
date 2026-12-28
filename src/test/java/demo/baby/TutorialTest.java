@@ -82,7 +82,9 @@ class TutorialTest {
     @Test
     void narratorKnowsTheWords() {
         var sounds = new Sounds();
-        for (var lesson : all.get("lessons")) {
+        var texts = new java.util.ArrayList<>(List.of(all.get("webcam")));
+        all.get("lessons").forEach(texts::add);
+        for (var lesson : texts) {
             for (String text : new String[] {lesson.get("text").asString(), lesson.path("done").asString("")}) {
                 for (String word : Sounds.plain(text.replace("{A}", "12")).split("[^\\p{L}']+")) {
                     assertTrue(word.isEmpty() || sounds.knows(word), word);
