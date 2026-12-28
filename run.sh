@@ -7,4 +7,4 @@ app=target/quarkus-app/quarkus-run.jar
 if [ ! -f $app ] || [ -n "$(find src pom.xml -newer $app)" ]; then
     ./mvnw -q -B package
 fi
-exec "${JAVA_HOME:+$JAVA_HOME/bin/}java" --add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED ${JAVA_OPTS:-} -jar $app
+exec "${JAVA_HOME:+$JAVA_HOME/bin/}java" --add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED -XX:MaxDirectMemorySize=8g ${JAVA_OPTS:-} -jar $app

@@ -15,9 +15,9 @@ public class Room {
     private static final int HEAD = 64; // numbers before the pixels
 
     /**
-     * What the page wants to see. @param x,y the middle, in dots from the corner of the wall @param scale dots for each pixel @param speed 1 is as fast as in 1948 @param still if the eye does not move
+     * What the page wants to see. @param x,y the middle, in dots from the corner of the wall @param scale dots for each pixel @param speed 1 is as fast as in 1948 @param still if the eye does not move @param program for the chosen machine, or null @param step this many instructions now, also when the speed is 0
      */
-    public record Look(double x, double y, double scale, int width, int height, double speed, boolean still, double others, int chosen, int again, boolean camera) {
+    public record Look(double x, double y, double scale, int width, int height, double speed, boolean still, double others, int chosen, int again, boolean camera, int[] program, int step) {
     }
 
     private final ReentrantLock gpu = new ReentrantLock(true);
@@ -70,9 +70,13 @@ public class Room {
             long now = System.nanoTime();
             double passed = Math.min(0.1, (now - last) / 1e9);
             last = now;
-            due += passed * Math.max(0, look.speed) / Baby.SECONDS;
+            due = look.speed > 0 ? due + passed * look.speed / Baby.SECONDS : 0;
             int steps = (int) Math.min(due, most);
             due = Math.min(due - steps, 1); // what it cannot do is lost, the page says how fast it really is
+
+            if (look.step > 0) {
+                steps = Math.min(look.step, 100);
+            }
 
             int wide = Math.clamp(look.width, 64, Wall.WIDEST) / 4 * 4, high = Math.clamp(look.height, 64, Wall.HIGHEST) / 4 * 4;
             double scale = Math.clamp(look.scale, 0.005, 200);
@@ -86,7 +90,7 @@ public class Room {
             }
             machines.orders.set(Wall.PAUSE, 24);
             machines.orders.set(Wall.SHOWS, look.camera && fresh != null ? Wall.PICTURE : Wall.ITSELF);
-            var program = next;
+            var program = look.program != null && look.program.length == Wall.LINES ? look.program : next;
             if (program != null) {
                 next = null;
                 for (int n = 0; n < Wall.LINES; n++) {

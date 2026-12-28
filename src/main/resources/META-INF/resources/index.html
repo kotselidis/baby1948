@@ -26,6 +26,39 @@
   <p id="does"></p>
 </section>
 
+<section id="card">
+  <p id="place"></p>
+  <h2 id="title"></h2>
+  <p id="lesson" aria-live="polite"></p>
+  <p id="good" aria-live="polite"></p>
+  <div><button id="back">Back</button><button id="onward" class="main">Next</button><button id="listen">Listen</button></div>
+  <p id="voicing"></p>
+</section>
+
+<section id="help">
+  <h2>The seven instructions</h2>
+  <dl>
+    <dt>LDN 10</dt><dd>load line 10, with the sign turned</dd>
+    <dt>SUB 10</dt><dd>subtract line 10</dd>
+    <dt>STO 10</dt><dd>store in line 10</dd>
+    <dt>CMP</dt><dd>below zero? Then skip a line</dd>
+    <dt>JMP 10</dt><dd>go to the line after the one that line 10 names</dd>
+    <dt>JRP 10</dt><dd>jump as many lines as line 10 says</dd>
+    <dt>STP</dt><dd>stop</dd>
+  </dl>
+  <p>Any other line is a number, such as 5 or -12. The first instruction is in line 1. You can also click on the dots in the glass.</p>
+</section>
+
+<div id="marks" aria-hidden="true"></div>
+
+<section id="desk">
+  <div class="row"><button id="run" class="main">Run</button><button id="step">Step</button><button id="reset">From the start</button></div>
+  <div class="row"><label>Example <select id="examples"><option value="">Choose</option></select></label><span>Accumulator <output id="sum">0</output></span></div>
+  <p id="news"></p>
+  <ol id="lines" start="0"></ol>
+  <p id="spot"></p>
+</section>
+
 <section id="hunt">
   <h2>Find a program</h2>
   <p>The machines are given only a 1. They try random programs until one gives your number.</p>
@@ -37,11 +70,15 @@
 <footer>
   <nav>
     <button id="out" class="main">Zoom out</button>
+    <button id="program" aria-pressed="false">Program</button>
+    <button id="tutorial" aria-pressed="false">Tutorial</button>
+    <button id="voice" aria-pressed="true">Voice on</button>
     <button id="webcam" aria-pressed="false">Webcam</button>
     <label>Speed
       <select id="speed">
         <option value="0">Stopped</option>
         <option value="0.0012">1 instruction a second</option>
+        <option value="0.0048">4 instructions a second</option>
         <option value="0.012">10 instructions a second</option>
         <option value="1" selected>As in 1948</option>
         <option value="5">5 times 1948</option>
@@ -62,6 +99,8 @@
     <dt>The big picture</dt><dd>The program does not need 632 of the 1,024 bits. They are free, so the picture is there. The wall shows the memory of the machine in the middle: each of its dots is made of 1,024 machines. The answers stay right.</dd>
     <dt>The webcam</dt><dd>Each machine is one point of the picture, and switches on more of its free bits where it is bright. The pictures go only from this page to the demo on this computer. They are not saved.</dd>
     <dt>The speed</dt><dd>1.2 thousandths of a second for an instruction, as the University of Manchester says. It changed from day to day: the famous run took 52 minutes, here it takes 42.</dd>
+    <dt>Your program</dt><dd>It runs on the GPU like all the others, on the machine in the middle. The Baby had no list like this one and no names such as LDN: people switched on each bit by hand, with the buttons under the screen. The names came later.</dd>
+    <dt>The narrator</dt><dd>A synthetic voice: Kokoro, a speech network with 82 million parameters, which runs on the CPU of this computer. Nothing goes out.</dd>
     <dt>Find a program</dt><dd>Eight instructions are picked at random, with the lines 0 to 15. Line 9 stops, line 10 has a 1. A program may take 40 steps. The GPU and the CPU go through the same programs in the same order, one after the other, for 10 seconds at most, and both ways on the CPU use all its cores. The exact simulator checks each program that was found. Numbers up to about 60 are found quickly; for large ones there may be nothing.</dd>
     <dt>The screen</dt><dd>Real: a dot for a zero, a dash for a one, the lowest bit on the left, and the line in use is brighter. The real one shows such a square in its round glass too. Made up: the glow, that the screen is in the photo, and that from far away everything is shown brighter.</dd>
   </dl>
@@ -78,4 +117,5 @@
 </dialog>
 <p id="loading">Switching on</p>
 <script src="app.js"></script>
+<script src="program.js"></script>
 </html>

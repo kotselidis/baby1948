@@ -33,7 +33,8 @@ let size; fit(); addEventListener('resize', fit)
 // ---- the eye. far is the logarithm of how many dots there are in one point of the window
 const [hx, hy] = middle(HERO)
 const GLASS = { x: 1641, y: 1163, wide: 180, dots: 50 } // the round glass in the photo, and how many dots wide it is
-const nearest = () => Math.log(GLASS.dots / Math.min(innerHeight * .62, innerWidth * .8)), farthest = () => Math.log(SIDE * PITCH * 1.02 / Math.min(innerHeight - 90, innerWidth))
+const nearest = () => Math.log(GLASS.dots / Math.min(innerHeight * .62, innerWidth * .8, programming ? Math.max(300, innerWidth - 830) : 1e9)), farthest = () => Math.log(SIDE * PITCH * 1.02 / Math.min(innerHeight - 90, innerWidth))
+let programming = false
 const eye = { x: hx, y: hy, far: nearest() }
 // one alone at first; the others come out of the dark
 const others = () => { const [x, y] = middle(chosen), off = Math.hypot(eye.x - x, eye.y - y) / PITCH; return Math.max(0, Math.min(1, Math.max((eye.far - nearest() - 1.1) / .9, off * 2 - .4))) }
@@ -79,7 +80,11 @@ canvas.onpointermove = e => {
 canvas.onpointerup = e => { // a click flies to that machine
   if (held && held.moved <= 4) {
     const bx = Math.floor((eye.x + (e.clientX - innerWidth / 2) * Math.exp(eye.far)) / PITCH), by = Math.floor((eye.y + (e.clientY - innerHeight / 2) * Math.exp(eye.far)) / PITCH)
-    if (bx >= 0 && by >= 0 && bx < SIDE && by < SIDE) { chosen = by * SIDE + bx; const [x, y] = middle(chosen); go(nearest(), x, y, 1.2 + Math.max(0, eye.far - nearest())) }
+    if (bx >= 0 && by >= 0 && bx < SIDE && by < SIDE) {
+      const dot = spot(e), baby = by * SIDE + bx
+      if (dot) flip(dot)
+      else if (others() > .05) { if (baby !== chosen) { chosen = baby; source = null; changed = true } const [x, y] = middle(chosen); go(nearest(), x, y, 1.2 + Math.max(0, eye.far - nearest())) }
+    }
   }
   held = null
 }
@@ -89,17 +94,20 @@ canvas.onpointercancel = () => held = null
 let socket, asked = 0, waits = 0
 const ask = () => {
   while (asked < 2 && socket.readyState === WebSocket.OPEN) {
-    asked++; move(); views.push({ x: eye.x, y: eye.y, scale: Math.exp(eye.far), chosen, others: others() })
-    socket.send(JSON.stringify({ x: eye.x, y: eye.y, scale: Math.exp(eye.far) / ratio, width: size[0], height: size[1], speed: +$('speed').value, still: still(), others: others(), chosen, again, camera: !!film }))
+    asked++; move()
+    const o = orders()
+    views.push({ x: eye.x, y: eye.y, scale: Math.exp(eye.far), chosen, others: others(), loads: o.loads, first: o.loads && o.step > 0 })
+    socket.send(JSON.stringify({ x: eye.x, y: eye.y, scale: Math.exp(eye.far) / ratio, width: size[0], height: size[1], speed: +$('speed').value, still: still(), others: others(), chosen, again, camera: !!film, program: o.program, step: o.step }))
     again = 0
   }
 }
+let later // asks again, once for all that were turned away
 let views = [], waiting = [], shown = [], ran = []
 function connect() {
   socket = new WebSocket(`ws://${location.host}/wall`); socket.binaryType = 'arraybuffer'
-  socket.onopen = () => { asked = 0; waits = 0; waiting = []; views = []; ask() }
+  socket.onopen = () => { asked = 0; waits = 0; waiting = []; views = []; loads = 0; ask() }
   socket.onmessage = e => {
-    if (typeof e.data === 'string') { $('loading').hidden = false; $('loading').textContent = JSON.parse(e.data).doing; setTimeout(() => { asked = 0; views = []; ask() }, 300); return }
+    if (typeof e.data === 'string') { $('loading').hidden = false; $('loading').textContent = JSON.parse(e.data).doing; clearTimeout(later); later = setTimeout(() => { asked = 0; views = []; loads = 0; ask() }, 300); return }
     $('loading').hidden = true
     waiting.push(e.data)
   }
@@ -121,7 +129,8 @@ function tick() {
   if (canvas.width !== wide || canvas.height !== high) { canvas.width = wide; canvas.height = high; gl.viewport(0, 0, wide, high) }
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, wide, high, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array(data, 256))
   gl.drawArrays(gl.TRIANGLES, 0, 3)
-  photos(views.shift())
+  const view = views.shift()
+  photos(view); place(view); machine(head, view)
   const now = performance.now()
   shown.push(now); ran.push([now, head[43], head[42]])
   while (shown[0] < now - 1000) shown.shift()
@@ -149,7 +158,7 @@ function tell(head, ms, now) {
   if (+$('speed').value < .05) $('does').textContent = `Line ${line}: ` + [`go to the line after the one in line ${s}`, `jump by what is in line ${s}`, `load line ${s}, with the sign turned`, `store in line ${s}`, `subtract line ${s}`, `subtract line ${s}`, 'below zero? Then skip a line', 'stop'][f] + `\nAccumulator: ${count(head[32])}`
   else $('does').textContent = ''
 }
-$('again').onsubmit = e => { e.preventDefault(); const n = Math.round(+$('number').value.replace(/[^0-9]/g, '')); if (n >= 2) { again = Math.min(n, 1 << 20); $('number').value = again; if (+$('speed').value < .05) $('speed').value = '1' } }
+$('again').onsubmit = e => { e.preventDefault(); const n = Math.round(+$('number').value.replace(/[^0-9]/g, '')); if (n >= 2) { again = Math.min(n, 1 << 20); source = null; $('number').value = again; if (+$('speed').value < .05) $('speed').value = '1' } }
 
 // ---- the webcam: a square picture, one byte for each machine, like in a mirror
 const lens = Object.assign(document.createElement('canvas'), { width: SIDE, height: SIDE }).getContext('2d', { willReadFrequently: true })
@@ -221,9 +230,8 @@ $('find').onsubmit = e => {
     $('race').innerHTML = Object.entries(race).map(([way, r]) => `<dt>${NAMES[way]}</dt><dd${way === 'gpu' ? ' class="best"' : ''}>${r.over && !r.found ? 'not in 10 s' : r.seconds.toFixed(r.seconds < 1 ? 3 : 1) + ' s'}</dd>`).join('')
     const g = race.gpu
     $('outcome').textContent = !g.over ? `${million(g.tried)} programs tried` : g.found ? `Number ${count(g.tried)} gives ${sought}. The machine in the middle has it now.` : `Nothing among ${million(g.tried)} programs.`
-    if (news.way === 'gpu' && news.found) { $('speed').value = '0.0012'; if (isOut() || others() > .05) { const [x, y] = middle(chosen); go(nearest(), x, y, 5) } }
+    if (news.way === 'gpu' && news.found) { load(news.program, news.program.map((w, n) => n > 0 && n < 10 && codeOf(w) !== null)); $('speed').value = '0.0012'; if (isOut() || others() > .05) { const [x, y] = middle(chosen); go(nearest(), x, y, 5) } }
     if (news.way === 'vectors' && news.over) end()
   }
 }
 $('about').onclick = () => { $('real').showModal(); $('real').scrollTop = 0 }
-connect(); tick()

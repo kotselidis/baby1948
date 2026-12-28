@@ -12,6 +12,7 @@
         <pictures/>
         <measure/>
         <quarkus.version>4.0.1</quarkus.version>
+        <jinfer.version>0.4.1</jinfer.version>
         <tornadovm.version>8.3.1-jdk22plus</tornadovm.version>
     </properties>
 
@@ -56,6 +57,17 @@
             <artifactId>tornado-drivers-metal</artifactId>
             <version>${tornadovm.version}</version>
         </dependency>
+        <!-- the narrator, on the CPU -->
+        <dependency>
+            <groupId>com.qxotic</groupId>
+            <artifactId>jinfer-kokoro</artifactId>
+            <version>${jinfer.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.qxotic</groupId>
+            <artifactId>jam-native</artifactId>
+            <version>${jinfer.version}</version>
+        </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
@@ -83,7 +95,7 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.2</version>
                 <configuration>
-                    <argLine>--add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED -Djava.awt.headless=true -Dtornado.device.memory=4GB -Dpictures=${pictures} -Dmeasure=${measure} -Dtornado.metal.priority=100</argLine>
+                    <argLine>--add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED -XX:MaxDirectMemorySize=8g -Djava.awt.headless=true -Dtornado.device.memory=4GB -Dpictures=${pictures} -Dmeasure=${measure} -Dtornado.metal.priority=100</argLine>
                 </configuration>
             </plugin>
             <plugin>

@@ -127,7 +127,7 @@ final class Wall {
                 int y = id / SIDE;
                 int light = 0;
                 if (shows == ITSELF) {
-                    int bit = ((one.get(y / 32) & ~free.get(y / 32)) >>> (x / 32)) & 1;
+                    int bit = (one.get(y / 32) >>> (x / 32)) & 1;
                     light = (int) (dot((x % 32 + 0.5f) / 32f, (y % 32 + 0.5f) / 32f, bit, 0.05f) * 255f);
                 } else {
                     light = (picture.get(id >> 2) >>> ((id & 3) * 8)) & 255;

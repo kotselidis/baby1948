@@ -14,17 +14,21 @@ You need a Mac with Apple silicon and JDK 25:
 ./run.sh
 ```
 
-When it is ready, the terminal says so: open http://localhost:8190. The first start builds the demo and runs the tests. With [JBang](https://www.jbang.dev), `jbang Babies.java` starts it as well. TornadoVM comes from Maven Central.
+When it is ready, the terminal says so: open http://localhost:8190. The first start builds the demo and runs the tests. With [JBang](https://www.jbang.dev), `jbang Babies.java` starts it as well. TornadoVM comes from Maven Central. When the narrator speaks for the first time, 164 MB are downloaded for the voice, only once, to `~/.cache/a-million-babies`.
 
 To end it, close the page: a few seconds later the server stops too. Ctrl+C in the terminal works as well, and `KEEP=true` keeps the server running without a page. `PORT` changes the port, and `GPU_MEMORY` how much memory the GPU may use at most (4GB).
 
 ## What you can do
 
+- **Tutorial** explains the machine in 11 short lessons, from a single bit to the first program of 1948. A narrator reads them to you, and you try each thing yourself. **Voice on** switches the narrator off.
+- **Program** stops the machine and lets you write your own program. Type instructions or numbers into the 32 lines, or click on the dots in the round screen to switch single bits. **Run**, **Step** and **From the start** do what they say, and each step is explained in plain words. There are examples to begin with: an addition, a countdown, a multiplication, and the first program.
 - **Zoom out** goes from one machine to all of them. Scroll and drag to go anywhere, and click on a machine to fly to it.
 - **Webcam** turns the wall into a mirror: each machine is one point of the picture. The pictures stay on your computer and are not saved.
 - **Speed**: one instruction a second, to read along; as in 1948; or as fast as the GPU can.
 - **Number** gives the machine in the middle a new number. It looks for its highest factor.
 - **Find a program**: say a number, and the GPU tries random programs until one gives it. The CPU does the same, with plain Java and with the Vector API. Then you can watch the program that was found.
+
+![A lesson, with the program on the right](media/program.jpg)
 
 ![The Mona Lisa in front of the webcam](media/webcam.jpg)
 
@@ -35,6 +39,8 @@ To end it, close the page: a few seconds later the server stops too. Ctrl+C in t
 3. TornadoVM runs 1,048,576 machines at once. A test compares their memory with the simulator, bit for bit, also for random programs.
 4. The program leaves 632 of the 1,024 bits free. The big picture is in these bits: the wall shows the memory of the machine in the middle, live, or your webcam. The answers stay right.
 5. TornadoVM draws the wall as well. The browser only adds the green.
+6. Your own program runs on the GPU too, on the machine in the middle. A test runs all examples in the simulator and compares the answers with what the lessons say.
+7. The narrator is a synthetic voice: Kokoro, a speech network with 82 million parameters, in jinfer on the CPU. Everything stays on your computer.
 
 ## How fast it is
 
@@ -49,11 +55,13 @@ On a Mac with an M4 Pro:
 ## What it cannot do
 
 - Large numbers are hard to find: up to about 60 it takes a moment, for 1,000 there was nothing among 6.7 billion programs.
+- While you program, all machines stop and start together.
+- Your program is gone when you reload the page.
 - While the GPU looks for a program, the wall stands still.
 
 ## Thanks to
 
-Freddie Williams, Tom Kilburn and Geoff Tootill, who built it.
+Freddie Williams, Tom Kilburn and Geoff Tootill, who built it. The voice is [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), and its dictionary comes from [Misaki](https://github.com/hexgrad/misaki), both Apache 2.0.
 
 - Geoff Tootill, [The Original Original Program](https://www.computerconservationsociety.org/resurrection/res20.htm), Resurrection 20, 1998
 - Chris Burton, [Programmer's Reference Manual](https://www.curation.cs.manchester.ac.uk/computer50/www.computer50.org/mark1/prog98/ssemref.html), 1997

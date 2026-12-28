@@ -39,6 +39,43 @@ button[aria-pressed=true] { background: #c9ecd2; color: #04140a; border-color: #
 .main { background: #6dff93; border-color: #6dff93; color: #04140a; font-weight: 600; min-width: 128px }
 .main:hover { background: #a5ffbd }
 :focus-visible { outline: 2px solid #c9ffd8; outline-offset: 2px }
+#card, #help, #desk, #marks { display: none }
+.programming #desk, .programming:not(.learning) #help, .learning #card, .programming #marks { display: block }
+.programming :is(aside, #hunt, #one, #what, #again), .learning :is(#what, #one) { display: none }
+#card, #help { position: fixed; left: 28px; top: 74px; width: 280px; max-height: calc(100vh - 160px); overflow: auto; background: rgba(3, 18, 9, .86); border: 1px solid #1d4a2a; border-radius: 10px; padding: 16px 18px }
+#place, #voicing { font-size: 13px; color: #7fb98f }
+#title { font-size: 20px; color: #eafff0; margin: 2px 0 8px }
+#lesson { font-size: 16px }
+#good { color: #6dff93; font-weight: 600; margin-top: 10px; min-height: 1.45em }
+#card div { display: flex; gap: 8px; margin: 12px 0 6px }
+#card .main { min-width: 0 }
+#help dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; margin: 8px 0 12px; font-size: 14px }
+#help dt { font-family: ui-monospace, monospace; color: #6dff93 }
+#help dd, #help p { color: #a5cfb0; font-size: 14px }
+.programming #desk { position: fixed; right: 28px; top: 18px; bottom: 74px; width: 356px; display: flex; flex-direction: column; background: rgba(3, 18, 9, .86); border: 1px solid #1d4a2a; border-radius: 10px; padding: 12px 14px }
+#desk .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 14px }
+#desk .main { min-width: 84px }
+#desk .row > * { white-space: nowrap }
+#desk #examples { width: 118px; padding: 4px 6px }
+#sum { color: #6dff93; font-weight: 600; font-variant-numeric: tabular-nums }
+#news { font-size: 13px; line-height: 1.35; min-height: 2.7em; color: #c9ecd2 }
+#lines { list-style: none; padding: 0; flex: 1; overflow-y: auto; display: flex; flex-direction: column; font-size: 13px }
+#lines li { flex: 1 0 18px; max-height: 24px; display: grid; grid-template-columns: 34px 104px 1fr; gap: 8px; align-items: center; border-radius: 4px; border-left: 3px solid transparent }
+#lines b { font-weight: 400; text-align: right; color: #7fb98f; font-variant-numeric: tabular-nums }
+#lines input { font: 13px/1 ui-monospace, monospace; padding: 0 6px; height: 100%; border: 1px solid transparent; border-radius: 3px; background: rgba(20, 60, 32, .35); min-width: 0; color: #eafff0 }
+#lines input:focus { border-color: #6dff93; outline: none; background: #06170c }
+#lines span { color: #7fb98f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+#lines .over { background: rgba(109, 255, 147, .12) }
+#lines .last { background: rgba(109, 255, 147, .26) }
+#lines .next { border-left-color: #6dff93 }
+#lines .wrong input { border-color: #ffb454 }
+#lines .wrong span { color: #ffb454 }
+#spot { font-size: 13px; color: #a5cfb0; min-height: 1.45em; padding-top: 4px }
+#marks { position: fixed; inset: 0; pointer-events: none; transition: opacity .3s }
+#marks div { position: absolute; border: 2px solid #ffd76a; border-radius: 6px }
+#marks span { position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%); white-space: nowrap; background: #ffd76a; color: #1c1400; font-size: 13px; font-weight: 600; border-radius: 4px; padding: 1px 7px }
+#marks .above span { left: 0; top: auto; bottom: calc(100% + 5px); transform: none }
+button:disabled { opacity: .45; cursor: default }
 dialog { margin: auto; max-width: 700px; max-height: 86vh; overflow: auto; background: #06170c; color: #c9ecd2; border: 1px solid #2c6b3d; border-radius: 10px; padding: 26px 30px }
 dialog::backdrop { background: rgba(0, 0, 0, .65) }
 dialog h2 { font-size: 18px; color: #eafff0; margin: 6px 0 10px }
