@@ -17,7 +17,7 @@ public class Room {
     /**
      * What the page wants to see. @param x,y the middle, in dots from the corner of the wall @param scale dots for each pixel @param speed 1 is as fast as in 1948 @param still if the eye does not move
      */
-    public record Look(double x, double y, double scale, int width, int height, double speed, boolean still, double others, int chosen, int again, boolean picture) {
+    public record Look(double x, double y, double scale, int width, int height, double speed, boolean still, double others, int chosen, int again, boolean camera) {
     }
 
     private final ReentrantLock gpu = new ReentrantLock(true);
@@ -27,6 +27,7 @@ public class Room {
     private long last;
     private double due, most = 50; // instructions for one picture
 
+    private volatile byte[] camera, seen;
     private volatile int[] next; // a program for the machine that people look at
 
     void open() {
@@ -78,8 +79,13 @@ public class Room {
             int x = (int) Math.floor(look.x / Wall.PITCH), y = (int) Math.floor(look.y / Wall.PITCH);
             machines.orders.set(Wall.CHOSEN, Math.clamp(look.chosen, 0, Wall.MANY - 1));
             machines.look(x, y, look.x - x * Wall.PITCH, look.y - y * Wall.PITCH, scale, wide, high, look.still ? 0.55 : 0, Math.clamp(look.others, 0, 1));
+            byte[] fresh = camera;
+            if (look.camera && fresh != null && fresh != seen) {
+                seen = fresh;
+                machines.show(fresh);
+            }
             machines.orders.set(Wall.PAUSE, 24);
-            machines.orders.set(Wall.SHOWS, look.picture ? Wall.ITSELF : Wall.PICTURE);
+            machines.orders.set(Wall.SHOWS, look.camera && fresh != null ? Wall.PICTURE : Wall.ITSELF);
             var program = next;
             if (program != null) {
                 next = null;
@@ -108,6 +114,14 @@ public class Room {
             return head.array();
         } finally {
             gpu.unlock();
+        }
+    }
+
+    /** A picture of the webcam, or null when it is off. */
+    void camera(byte[] picture) {
+        camera = picture;
+        if (picture == null) {
+            seen = null;
         }
     }
 

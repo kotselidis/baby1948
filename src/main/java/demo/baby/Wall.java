@@ -132,7 +132,17 @@ final class Wall {
                 } else {
                     light = (picture.get(id >> 2) >>> ((id & 3) * 8)) & 255;
                 }
-                int level = (light * orders.get(STRONG) * (LEVELS - 1) + 32640) / 65280;
+                int round = 32640;
+                if (shows == PICTURE) { // neighbors round differently, so soft shades have no steps
+                    int across = x & 3;
+                    int mixed = across ^ (y & 3);
+                    int order = ((mixed & 1) << 3) | ((across & 1) << 2) | (mixed & 2) | (across >> 1);
+                    round = 2040 + 4080 * order;
+                }
+                int level = (light * orders.get(STRONG) * (LEVELS - 1) + round) / 65280;
+                if (id == orders.get(CHOSEN)) {
+                    level = 0; // the one that people look at stays clean
+                }
                 for (int n = 0; n < LINES; n++) {
                     int may = free.get(n);
                     s[n] = (s[n] & ~may) | free.get((level + 1) * LINES + n);

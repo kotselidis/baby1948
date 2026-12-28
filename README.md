@@ -21,23 +21,26 @@ To end it, close the page: a few seconds later the server stops too. Ctrl+C in t
 ## What you can do
 
 - **Zoom out** goes from one machine to all of them. Scroll and drag to go anywhere, and click on a machine to fly to it.
+- **Webcam** turns the wall into a mirror: each machine is one point of the picture. The pictures stay on your computer and are not saved.
 - **Speed**: one instruction a second, to read along; as in 1948; or as fast as the GPU can.
 - **Number** gives the machine in the middle a new number. It looks for its highest factor.
 - **Find a program**: say a number, and the GPU tries random programs until one gives it. The CPU does the same, with plain Java and with the Vector API. Then you can watch the program that was found.
+
+![The Mona Lisa in front of the webcam](media/webcam.jpg)
 
 ## How it works
 
 1. The program is the one of 21 June 1948, as Tom Kilburn and Geoff Tootill reconstructed it in 1996. It finds the highest factor of a number, only by subtraction.
 2. An exact simulator in plain Java gives the answers from 1948 and takes as many instructions as Tootill published. For one number, 262,144, his article has 2,097,147 where the simulator counts 2,097,157; his other figures only fit the second.
 3. TornadoVM runs 1,048,576 machines at once. A test compares their memory with the simulator, bit for bit, also for random programs.
-4. The program leaves 632 of the 1,024 bits free. The big picture is in these bits: the wall shows the memory of the machine in the middle, live. The answers stay right.
+4. The program leaves 632 of the 1,024 bits free. The big picture is in these bits: the wall shows the memory of the machine in the middle, live, or your webcam. The answers stay right.
 5. TornadoVM draws the wall as well. The browser only adds the green.
 
 ## How fast it is
 
 On a Mac with an M4 Pro:
 
-- 60 pictures a second with 2560 x 1456 pixels, also while zooming, in Chrome.
+- 60 pictures a second with 2560 x 1456 pixels, also while zooming and with the webcam, in Chrome.
 - About 17 billion instructions a second when it only computes. One Baby did about 830.
 - Finding a program: about 400 million programs a second on the GPU, 100 million with plain Java on all cores of the CPU, 20 to 30 million with the Vector API. The vectors of this CPU hold only four numbers, and each program reads somewhere else.
 

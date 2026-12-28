@@ -11,6 +11,7 @@
 //COMPILE_OPTIONS -parameters --add-modules jdk.incubator.vector
 //RUNTIME_OPTIONS --add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED
 //SOURCES src/main/java/demo/baby/Baby.java
+//SOURCES src/main/java/demo/baby/CameraSocket.java
 //SOURCES src/main/java/demo/baby/Door.java
 //SOURCES src/main/java/demo/baby/HereSocket.java
 //SOURCES src/main/java/demo/baby/Hunt.java

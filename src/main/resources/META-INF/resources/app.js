@@ -36,6 +36,7 @@ const nearest = () => Math.log(41 / Math.min(innerHeight - 90, innerWidth)), far
 const eye = { x: hx, y: hy, far: nearest() }
 // one alone at first; the others come out of the dark
 const others = () => { const [x, y] = middle(chosen), off = Math.hypot(eye.x - x, eye.y - y) / PITCH; return Math.max(0, Math.min(1, Math.max((eye.far - nearest() - .04) / .7, off * 2 - .4))) }
+let film = null // the webcam, when it is on
 let chosen = HERO, travel = null, again = 0, lastMove = 0
 const still = () => performance.now() - lastMove > 120
 const ease = t => t * t * t * (t * (6 * t - 15) + 10)
@@ -44,7 +45,8 @@ const isOut = () => (travel ? travel.far : eye.far) > (nearest() + farthest()) /
 const ONE = $('what').textContent
 function name() {
   $('out').textContent = isOut() ? 'Back to one' : 'Zoom out'
-  $('what').textContent = isOut() ? 'A million of them, and all are running. Together they show the memory of the one in the middle. Click on any of them, or scroll, to come closer.' : ONE
+  $('what').textContent = !isOut() ? ONE : film ? 'A million of them, and all are running. Together they are your mirror. Click on any of them, or scroll, to come closer.'
+    : 'A million of them, and all are running. Together they show the memory of the one in the middle. Click on any of them, or scroll, to come closer.'
 }
 function move() {
   if (!travel) return
@@ -87,7 +89,7 @@ let socket, asked = 0, waits = 0
 const ask = () => {
   while (asked < 2 && socket.readyState === WebSocket.OPEN) {
     asked++; move()
-    socket.send(JSON.stringify({ x: eye.x, y: eye.y, scale: Math.exp(eye.far) / ratio, width: size[0], height: size[1], speed: +$('speed').value, still: still(), others: others(), chosen, again, picture: true }))
+    socket.send(JSON.stringify({ x: eye.x, y: eye.y, scale: Math.exp(eye.far) / ratio, width: size[0], height: size[1], speed: +$('speed').value, still: still(), others: others(), chosen, again, camera: !!film }))
     again = 0
   }
 }
@@ -139,6 +141,57 @@ function tell(head, ms, now) {
   else $('does').textContent = ''
 }
 $('again').onsubmit = e => { e.preventDefault(); const n = Math.round(+$('number').value.replace(/[^0-9]/g, '')); if (n >= 2) { again = Math.min(n, 1 << 20); $('number').value = again; if (+$('speed').value < .05) $('speed').value = '1' } }
+
+// ---- the webcam: a square picture, one byte for each machine, like in a mirror
+const lens = Object.assign(document.createElement('canvas'), { width: SIDE, height: SIDE }).getContext('2d', { willReadFrequently: true })
+let dark = 0, bright = 255
+async function startFilm() {
+  $('webcam').disabled = true
+  let stream
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } })
+  } catch (e) {
+    $('what').textContent = e.name === 'NotAllowedError' ? 'The browser may not use the webcam. You can allow it next to the address of this page.' : 'There is no webcam that this page can use.'
+    return
+  } finally { $('webcam').disabled = false }
+  const video = Object.assign(document.createElement('video'), { srcObject: stream, muted: true, playsInline: true })
+  const line = new WebSocket(`ws://${location.host}/camera`)
+  film = { stream, video, line }
+  const mine = film
+  stream.getVideoTracks()[0].onended = line.onclose = () => { if (film === mine) stopFilm() }
+  $('webcam').setAttribute('aria-pressed', true)
+  lens.setTransform(-1, 0, 0, 1, SIDE, 0)
+  const frame = () => {
+    if (film !== mine) return
+    video.requestVideoFrameCallback(frame)
+    if (line.readyState === WebSocket.OPEN && line.bufferedAmount === 0) line.send(grey(video))
+  }
+  video.requestVideoFrameCallback(frame)
+  await video.play()
+  name()
+  if (!isOut()) $('out').click()
+}
+function stopFilm() {
+  const { stream, line } = film
+  film = null
+  stream.getTracks().forEach(t => t.stop()); line.close()
+  $('webcam').setAttribute('aria-pressed', false); name()
+}
+function grey(video) {
+  const w = video.videoWidth, h = video.videoHeight, side = Math.min(w, h)
+  lens.drawImage(video, (w - side) / 2, (h - side) / 2, side, side, 0, 0, SIDE, SIDE)
+  const from = new Uint32Array(lens.getImageData(0, 0, SIDE, SIDE).data.buffer), to = new Uint8Array(SIDE * SIDE), many = new Uint32Array(256), table = new Uint8Array(256)
+  for (let i = 0; i < to.length; i++) { const c = from[i]; to[i] = ((c & 255) * 77 + (c >> 8 & 255) * 150 + (c >> 16 & 255) * 29) >> 8 }
+  for (let i = 0; i < to.length; i += 7) many[to[i]]++
+  // from the darkest to the brightest part, whatever the light in the room; slowly, so that it does not flicker
+  const edge = part => { let sum = 0, v = 0; while (v < 255 && (sum += many[v]) < part * to.length / 7) v++; return v }
+  dark += .1 * (edge(.02) - dark); bright += .1 * (edge(.98) - bright)
+  const range = Math.max(40, bright - dark)
+  for (let v = 0; v < 256; v++) table[v] = 190 * Math.max(0, Math.min(1, (v - dark) / range)) ** 1.4
+  for (let i = 0; i < to.length; i++) to[i] = table[to[i]]
+  return to
+}
+$('webcam').onclick = () => film ? stopFilm() : startFilm()
 
 // ---- find a program
 const NAMES = { gpu: 'GPU, TornadoVM', plain: 'CPU, plain Java', vectors: 'CPU, Vector API' }

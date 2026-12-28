@@ -125,6 +125,11 @@ final class Machines {
         }
     }
 
+    /** The picture for the wall: one byte for each Baby, 0 is dark. */
+    void show(byte[] bytes) {
+        MemorySegment.copy(bytes, 0, picture.getSegment(), ValueLayout.JAVA_BYTE, 0, Wall.MANY);
+    }
+
     void run(int steps) {
         orders.set(Wall.STEPS, steps);
         last = plan.execute();

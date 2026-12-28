@@ -31,6 +31,7 @@ nav > * { pointer-events: auto }
 button, select, input { font: inherit; font-size: 14px; color: #c9ecd2; background: rgba(10, 38, 18, .85); border: 1px solid #2c6b3d; border-radius: 6px; padding: 5px 13px }
 button, select { cursor: pointer }
 button:hover { background: #17502a }
+button[aria-pressed=true] { background: #c9ecd2; color: #04140a; border-color: #c9ecd2 }
 .main { background: #6dff93; border-color: #6dff93; color: #04140a; font-weight: 600; min-width: 128px }
 .main:hover { background: #a5ffbd }
 :focus-visible { outline: 2px solid #c9ffd8; outline-offset: 2px }

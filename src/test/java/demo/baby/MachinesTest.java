@@ -80,6 +80,39 @@ class MachinesTest {
         assertEquals(0, stores.get(Machines.HERO * Wall.LINES + 28)); // the one in the middle stays clean
     }
 
+    /** A picture from outside: the brighter it is, the more free bits are on, and the answers stay right here too. */
+    @Test
+    void showsAPicture() {
+        var machines = new Machines(false, id -> Programs.first(2 + id % 300));
+        machines.orders.set(Wall.PAUSE, Integer.MAX_VALUE);
+        machines.orders.set(Wall.SHOWS, Wall.PICTURE);
+        var picture = new byte[Wall.MANY];
+        for (int n = 0; n < 40; n++) {
+            for (int id = 0; n % 10 == 0 && id < Wall.MANY; id++) { // from dark on the left to bright on the right, and turned around in between
+                picture[id] = (byte) (n % 20 == 0 ? 255 - id % Wall.SIDE / 4 : id % Wall.SIDE / 4);
+            }
+            machines.show(picture);
+            machines.run(500);
+        }
+        var stores = machines.all()[0];
+        int[] may = Machines.free();
+        var ones = new long[8];
+        for (int id = 0; id < Wall.MANY; id++) {
+            int a = 2 + id % 300, right = a - 1;
+            while (a % right != 0) {
+                right--;
+            }
+            assertEquals(right, stores.get(id * Wall.LINES + 20) + 1, "highest factor of " + a);
+            for (int n = 0; n < Wall.LINES; n++) {
+                ones[id % Wall.SIDE / 128] += Integer.bitCount(stores.get(id * Wall.LINES + n) & may[n]);
+            }
+        }
+        for (int n = 0; n < 8; n++) {
+            double share = ones[n] / (632.0 * Wall.MANY / 8), wanted = (n * 32 + 15.5) / 255;
+            assertEquals(wanted, share, 0.02, "part " + n);
+        }
+    }
+
     /** Looks at the wall from near and from far. -Dpictures=folder keeps the pictures. */
     @Test
     void draw() throws Exception {
