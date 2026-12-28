@@ -67,6 +67,17 @@ class TutorialTest {
         }
     }
 
+    /** Otherwise the voice comes later than its text. */
+    @Test
+    void voiceBeginsAtOnce() {
+        var sound = new float[24000];
+        java.util.Arrays.fill(sound, 8000, 12000, 0.5f);
+        var cut = Voice.trim(sound, 24000);
+        assertEquals(1200 + 4000 + 3000 - 1, cut.length);
+        assertEquals(0.5f, cut[1200]);
+        assertEquals(24000, Voice.trim(new float[24000], 24000).length);
+    }
+
     /** She only gets words that she knows. */
     @Test
     void narratorKnowsTheWords() {

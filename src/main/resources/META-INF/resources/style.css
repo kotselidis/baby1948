@@ -46,6 +46,7 @@ button[aria-pressed=true] { background: #c9ecd2; color: #04140a; border-color: #
 #place, #voicing { font-size: 13px; color: #7fb98f }
 #title { font-size: 20px; color: #eafff0; margin: 2px 0 8px }
 #lesson { font-size: 16px }
+#card .said { background: rgba(109, 255, 147, .2); border-radius: 4px; box-shadow: 0 0 0 3px rgba(109, 255, 147, .2); color: #eafff0 }
 #good { color: #6dff93; font-weight: 600; margin-top: 10px; min-height: 1.45em }
 #card div { display: flex; gap: 8px; margin: 12px 0 6px }
 #card .main { min-width: 0 }

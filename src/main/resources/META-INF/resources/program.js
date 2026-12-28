@@ -3,7 +3,7 @@ const FUNCTIONS = ['JMP', 'JRP', 'LDN', 'STO', 'SUB', 'SUB', 'CMP', 'STP'], ALSO
 const now = { store: new Int32Array(32), a: 0, line: 0, stopped: false, count: 0, last: -1, news: '' }
 let source = null // the program as it was written; null: take the one that the machine has
 let codes = [] // which lines were written as an instruction
-let changed = false, loads = 0, order = null, steps = 0, pace = '0.0048'
+let foresaw = false, changed = false, loads = 0, order = null, steps = 0, pace = '0.0048'
 const tutorial = fetch('tutorial.json').then(r => r.json())
 let known = {}
 tutorial.then(t => {
@@ -51,10 +51,18 @@ function machine(head, view) {
   const did = head[37], from = now.line + 1 & 31, before = now.store.slice(), a = now.a
   now.store.set(head.subarray(0, 32)); now.a = head[32]; now.line = head[33] & 31; now.stopped = head[34] > 0; now.count += did
   if (!source) adopt(head[35])
-  if (did === 1 && !view.first) { now.last = from; now.news = happened(from, before[from], a) } else if (did) { now.last = view.first && !now.stopped ? now.line : -1; now.news = '' }
+  if (did === 1 && !view.first) { now.last = from; now.news = happened(from, before[from], a, now) } else if (did) { now.last = view.first && !now.stopped ? now.line : -1; now.news = '' }
   if (programming) { list(); lesson() }
+  if (did || view.loads) foresaw = false
+  if (programming && !foresaw && !+$('speed').value && !LESSON() && !now.stopped && pressed('voice')) { foresaw = true; sentences(ahead()).forEach(t => sound(t).catch(() => {})) }
 }
-function happened(line, word, a) {
+/** What the next step will say, so that the narrator is ready for it. */
+function ahead() {
+  const from = now.line + 1 & 31, word = now.store[from], f = word >>> 13 & 7, v = now.store[word & 31]
+  const a = f === 2 ? -v | 0 : f === 4 || f === 5 ? now.a - v | 0 : now.a
+  return happened(from, word, now.a, { a, line: (f === 0 ? v : f === 1 ? from + v : f === 6 && a < 0 ? from + 1 : from) & 31 })
+}
+function happened(line, word, a, now) {
   const f = word >>> 13 & 7, s = word & 31, next = now.line + 1 & 31
   return `Line ${line} ` + [`jumps. Line ${next} is next.`, `jumps. Line ${next} is next.`, `loads line ${s} and turns the sign. The accumulator is now ${minus(now.a)}.`, `stores ${minus(now.a)} in line ${s}.`,
     `takes away ${minus(a - now.a | 0)}, from line ${s}. The accumulator is now ${minus(now.a)}.`, `takes away ${minus(a - now.a | 0)}, from line ${s}. The accumulator is now ${minus(now.a)}.`,
@@ -172,8 +180,15 @@ const sound = text => {
   return sounds.get(text)
 }
 const sentences = text => text.replaceAll('−', '-').split(/(?<=[.!?]) +/)
-function hush() { telling++; narrator.pause(); put($('listen'), 'Listen'); $('voicing').textContent = '' }
-async function say(text) {
+function hush() { telling++; narrator.pause(); put($('listen'), 'Listen'); $('voicing').textContent = ''; follow(null) }
+/** Lights up the sentence that is being said, and shows the frames that belong to it. @param n null when nobody speaks */
+function follow(where, n) {
+  document.querySelectorAll('.said').forEach(s => s.classList.remove('said'))
+  if (where) where.children[n]?.classList.add('said')
+  if (!where || where === $('lesson')) for (const f of frames) f.box.style.visibility = where && f.from > n ? 'hidden' : ''
+}
+const spans = (e, text) => e.replaceChildren(...text.split(/(?<=[.!?]) +/).flatMap((t, n) => { const s = document.createElement('span'); s.textContent = t; return [s, ' '] }))
+async function say(text, where = null) {
   hush()
   const mine = telling
   put($('listen'), 'Quiet')
@@ -189,18 +204,18 @@ async function say(text) {
       over.catch(() => {})
       await narrator.play()
       if (mine !== telling) return
-      $('voicing').textContent = ''
+      $('voicing').textContent = ''; follow(where, n)
       await over
       if (mine !== telling) return
     }
-    put($('listen'), 'Listen')
+    put($('listen'), 'Listen'); follow(null)
   } catch (e) {
     if (mine !== telling) return
-    put($('listen'), 'Listen')
+    put($('listen'), 'Listen'); follow(null)
     $('voicing').textContent = e.name === 'NotAllowedError' ? 'Your browser blocked the voice. Press Listen.' : 'The narrator cannot speak now. You can read along.'
   } finally { clearTimeout(slow) }
 }
-$('voice').onclick = () => { const on = !pressed('voice'); $('voice').setAttribute('aria-pressed', on); put($('voice'), on ? 'Voice on' : 'Voice off'); if (!on) hush(); else if (LESSON()) say(LESSON().text) }
+$('voice').onclick = () => { const on = !pressed('voice'); $('voice').setAttribute('aria-pressed', on); put($('voice'), on ? 'Voice on' : 'Voice off'); if (!on) hush(); else if (LESSON()) say(LESSON().text, $('lesson')) }
 
 // ---- the tutorial
 let lessons = [], at = -1, solved = false, about = ''
@@ -219,7 +234,7 @@ async function teach(n) {
   document.body.classList.toggle('learning', !!l); $('tutorial').setAttribute('aria-pressed', !!l)
   marks(l?.marks ?? [])
   if (!l) { having = ''; return }
-  $('place').textContent = `${n + 1} of ${lessons.length}`; $('title').textContent = l.title; $('lesson').textContent = l.text; $('good').textContent = ''
+  $('place').textContent = `${n + 1} of ${lessons.length}`; $('title').textContent = l.title; spans($('lesson'), l.text); $('good').textContent = ''
   $('back').disabled = n === 0; $('onward').textContent = n === lessons.length - 1 ? 'Finish' : 'Next'; $('onward').classList.toggle('main', !l.task)
   if (l.zoom) { program(false); $('speed').value = '1'; if (!isOut()) $('out').click() } else {
     program(true); $('speed').value = '0'
@@ -229,7 +244,7 @@ async function teach(n) {
   }
   changed = false
   if (pressed('voice')) {
-    say(l.text)
+    say(l.text, $('lesson'))
     if (l.done && !l.done.includes('{')) sentences(l.done).forEach(t => sound(t).catch(() => {}))
   }
 }
@@ -241,19 +256,19 @@ function lesson() {
   if (t.steps && now.count < t.steps || t.stopped && !now.stopped || t.changed && !changed || t.line !== undefined && now.store[t.line] !== t.is) return
   solved = true
   const text = l.done.replace('{A}', minus(now.a))
-  $('good').textContent = text; $('onward').classList.add('main')
-  if (pressed('voice')) say(text)
+  spans($('good'), text); $('onward').classList.add('main')
+  if (pressed('voice')) say(text, $('good'))
 }
 $('tutorial').onclick = () => { if (at >= 0) teach(-1); else teach(0) }
 $('onward').onclick = () => teach(at + 1)
 $('back').onclick = () => teach(at - 1)
-$('listen').onclick = () => { if ($('listen').textContent === 'Quiet') hush(); else say(solved ? $('good').textContent : LESSON().text) }
+$('listen').onclick = () => { if ($('listen').textContent === 'Quiet') hush(); else if (solved) say($('good').textContent.trim(), $('good')); else say(LESSON().text, $('lesson')) }
 
 // ---- frames around the dots that a lesson talks about
 let frames = []
 function marks(all) {
   $('marks').replaceChildren()
-  frames = all.map(m => { const box = document.createElement('div'), label = document.createElement('span'); label.textContent = m.says; if (m.above) box.className = 'above'; box.append(label); $('marks').append(box); return { ...m, box } })
+  frames = all.map(m => { const box = document.createElement('div'), label = document.createElement('span'); label.textContent = m.says; if (m.above) box.className = 'above'; box.append(label); $('marks').append(box); return { from: 0, ...m, box } })
 }
 function place(view) {
   if (!frames.length) return

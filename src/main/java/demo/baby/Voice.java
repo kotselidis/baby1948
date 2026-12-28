@@ -2,6 +2,7 @@ package demo.baby;
 
 import com.qxotic.jinfer.models.kokoro.Kokoro;
 import io.quarkus.runtime.ShutdownEvent;
+import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.event.Observes;
 import jakarta.inject.Singleton;
 import jakarta.ws.rs.Consumes;
@@ -13,19 +14,26 @@ import jakarta.ws.rs.core.Response;
 import java.lang.foreign.Arena;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingDeque;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
+import tools.jackson.databind.ObjectMapper;
 
 /** The narrator: Kokoro, a speech network, in jinfer. It runs on the CPU, because the GPU has a million machines to run. */
 @Singleton
@@ -35,7 +43,8 @@ public class Voice {
     private static final Logger LOG = Logger.getLogger("Voice");
     private static final String FROM = "https://huggingface.co/simonfxr/kokoro.cpp-GGUF/resolve/c64650d0950e0b718b6eeb2f18620e25daf5c90b/";
     private static final double SPEED = 0.88; // calm
-    private static final double PAUSE = 0.45; // seconds between two breaths
+    private static final double PAUSE = 0.3; // seconds between two breaths
+    private static final String MODEL = "voice/kokoro-82m-f16.gguf";
     private static final int LONGEST = 800; // letters
     /** Half of a warm voice and half of one that nearly whispers. */
     private static final Map<String, String> VOICES = Map.of("af_heart", "c2f44076dfb8f9c098a85d634f6d6b46b038f80e3afdf695ff3b90f6d9ef473f", "af_nicole", "04bee67dd22b1eb687e50187c6851db96b6a1ebeee96daf5ec9448427a1bce42");
@@ -58,10 +67,51 @@ public class Voice {
             return size() > 120;
         }
     };
+    private final Set<String> lessons = lessons();
+    private final AtomicBoolean prepares = new AtomicBoolean();
     private Kokoro speech;
     private Kokoro.State state;
     private Map<Integer, Integer> tokens;
     private Sounds sounds;
+
+    /** Prepares the lessons while nobody waits for them, so that each sentence begins at once. The voice itself is only downloaded when somebody wants to hear it. */
+    void start(@Observes StartupEvent event) {
+        if (Files.exists(java.nio.file.Path.of(folder, MODEL))) {
+            prepare();
+        }
+    }
+
+    private void prepare() {
+        if (prepares.compareAndSet(false, true)) {
+            Thread.ofVirtual().start(() -> {
+                try {
+                    for (String sentence : lessons) {
+                        thread.submit(() -> speak(sentence)).get();
+                    }
+                } catch (Exception e) {
+                    prepares.set(false);
+                    LOG.debug("Not all lessons are ready", e);
+                }
+            });
+        }
+    }
+
+    /** Every sentence of the tutorial that is always the same. The page cuts the texts in the same way. */
+    static Set<String> lessons() {
+        try (var in = Voice.class.getResourceAsStream("/META-INF/resources/tutorial.json")) {
+            var all = new LinkedHashSet<String>();
+            for (var lesson : new ObjectMapper().readTree(in).get("lessons")) {
+                for (String text : List.of(lesson.get("text").asString(), lesson.path("done").asString(""))) {
+                    if (!text.isEmpty() && !text.contains("{")) {
+                        all.addAll(List.of(text.split("(?<=[.!?]) +")));
+                    }
+                }
+            }
+            return all;
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
 
     void stop(@Observes ShutdownEvent event) {
         thread.shutdownNow();
@@ -83,7 +133,9 @@ public class Voice {
             sound = said.computeIfAbsent(text, t -> thread.submit(() -> speak(t)));
         }
         try {
-            return Response.ok(sound.get()).build();
+            byte[] wav = sound.get();
+            prepare();
+            return Response.ok(wav).build();
         } catch (java.util.concurrent.ExecutionException e) {
             synchronized (said) {
                 said.remove(text); // perhaps it works the next time, when the network is back
@@ -93,7 +145,23 @@ public class Voice {
         }
     }
 
-    byte[] speak(String text) throws Exception {
+    private byte[] speak(String text) throws Exception {
+        if (!lessons.contains(text)) {
+            return make(text);
+        }
+        var file = java.nio.file.Path.of(folder, "voice", "lessons", UUID.nameUUIDFromBytes((SPEED + " " + PAUSE + " " + text).getBytes(StandardCharsets.UTF_8)) + ".wav");
+        if (Files.exists(file)) {
+            return Files.readAllBytes(file);
+        }
+        byte[] wav = make(text);
+        Files.createDirectories(file.getParent());
+        var part = Files.createTempFile(file.getParent(), "voice", ".part");
+        Files.write(part, wav);
+        Files.move(part, file, StandardCopyOption.REPLACE_EXISTING);
+        return wav;
+    }
+
+    private byte[] make(String text) throws Exception {
         if (sounds == null) {
             sounds = new Sounds();
         }
@@ -103,10 +171,10 @@ public class Voice {
     private byte[] say(List<String> breaths) throws Exception {
         if (speech == null) {
             var store = new Store(java.nio.file.Path.of(folder));
-            if (!Files.exists(store.path("voice/kokoro-82m-f16.gguf"))) {
+            if (!Files.exists(store.path(MODEL))) {
                 LOG.info("Getting the narrator's voice, 164 MB, only this once");
             }
-            var model = store.get("voice/kokoro-82m-f16.gguf", FROM + "kokoro-82m-f16.gguf", "597926de84f5550e1526ce0abde4e496209d464afc9274d8603d14f3c04d1f67", n -> { });
+            var model = store.get(MODEL, FROM + "kokoro-82m-f16.gguf", "597926de84f5550e1526ce0abde4e496209d464afc9274d8603d14f3c04d1f67", n -> { });
             var voices = new ArrayList<byte[]>();
             for (var voice : VOICES.entrySet()) {
                 String name = "kokoro-voice-" + voice.getKey() + ".gguf";
@@ -127,7 +195,7 @@ public class Voice {
         var parts = new ArrayList<float[]>();
         int rate = speech.configuration().sampleRate();
         for (String breath : breaths) {
-            parts.add(soften(speech.synthesize(state, breath.codePoints().filter(tokens::containsKey).map(tokens::get).toArray(), SPEED, 0), rate));
+            parts.add(soften(trim(speech.synthesize(state, breath.codePoints().filter(tokens::containsKey).map(tokens::get).toArray(), SPEED, 0), rate), rate));
             parts.add(new float[(int) (rate * PAUSE)]);
         }
         byte[] wav = wav(parts, rate);
@@ -147,6 +215,18 @@ public class Voice {
             both.putFloat(i, (both.getFloat(i) + second.getFloat(i)) / 2);
         }
         return both.array();
+    }
+
+    /** Cuts off the silence at both ends, so that the voice begins together with its text. Soft sounds right at the edge stay. */
+    static float[] trim(float[] sound, int rate) {
+        int first = 0, last = sound.length - 1;
+        while (first < last && Math.abs(sound[first]) < 0.008f) {
+            first++;
+        }
+        while (last > first && Math.abs(sound[last]) < 0.008f) {
+            last--;
+        }
+        return first == last ? sound : java.util.Arrays.copyOfRange(sound, Math.max(0, first - rate / 20), Math.min(sound.length, last + rate / 8));
     }
 
     /** Takes the edge off: everything above about 3,500 Hz, where S and T hiss, gets half as loud, and each breath begins and ends gently. */
