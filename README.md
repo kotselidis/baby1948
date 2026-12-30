@@ -2,6 +2,12 @@
 
 In 1948 the Manchester Baby was the first computer that ran a program from its own memory: 32 lines with 32 bits, shown as dots and dashes on a green screen. Here you see one of them at its original speed, in the round screen of the replica in Manchester. Then you zoom out, until there are a million, and all of them really run on the GPU.
 
+## Try it in the browser
+
+There is also a web version, with nothing to install: **[open Baby1948](https://kotselidis.net/baby1948-web/)**. Everything runs on your own computer: the kernels on your graphics card through WebGPU, and the rest of the Java as JavaScript. You need a browser with WebGPU, such as a current Chrome. A few things are different: the narrator speaks with a voice of your own computer, the page does not say how busy the GPU is, and **Find a program** compares the GPU with plain Java on one core only.
+
+Its code is in [baby1948-web](https://github.com/kotselidis/baby1948-web), converted from this repository with [demo-to-go](https://github.com/kotselidis/demo-to-go). To run the original with Java, see [Start it](#start-it).
+
 ![One machine](media/one.jpg)
 
 ![1,048,576 machines](media/million.jpg)
