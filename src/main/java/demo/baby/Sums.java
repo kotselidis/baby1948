@@ -63,6 +63,13 @@ final class Sums {
         return s;
     }
 
+    /** Reads from a program what it multiplies by: it is the answer for a 1. */
+    static int weight(int[] store) {
+        var baby = new Baby(store);
+        baby.store[IN] = 1;
+        return baby.run(100).store[KEPT];
+    }
+
     private Sums() {
     }
 }

@@ -37,12 +37,15 @@ To end it, close the page: a few seconds later the server stops too. Ctrl+C in t
 - At the top right you see TornadoVM at work: how busy the GPU is, with all programs on this computer, and how long each kernel takes. **More** shows the rest.
 - On the right you see the program of the machine, live while it runs. **Program** stops it, so that you can write your own. Type instructions or numbers into the 32 lines, or click on the dots in the round screen to switch single bits. **Run**, **Step** and **From the start** do what they say, and each step is explained in plain words. There are examples to begin with: an addition, a countdown, a multiplication, and the first program.
 - **Zoom out** goes from one machine to all of them. Scroll and drag to go anywhere, and click on a machine to fly to it.
+- **Story** turns 643,280 of the machines into a very small language model that tells a story, and the narrator reads it. Write how the next one begins. Click on any machine to see what it does: it is one weight, a piece of the memory, or it adds up. At the speed of 1948 a word piece takes about 2 seconds.
 - **Webcam** turns the wall into a mirror: each machine is one point of the picture, and switches on more of its free bits where it is bright. The narrator explains it. The pictures stay on your computer and are not saved.
 - **Speed**: as the narrator speaks, one instruction after the other, while he says what each one does; one instruction a second; as in 1948; or as fast as the GPU can.
 - **Number** gives the machine in the middle a new number. It looks for its highest factor.
 - **Find a program**: say a number, and the GPU tries random programs until one gives it. The CPU does the same, with plain Java and with the Vector API. Then you can watch the program that was found.
 
 ![A lesson, with the program on the right](media/program.jpg)
+
+![The machines are a language model and tell a story; the bands are its five layers](media/story.jpg)
 
 ![The Mona Lisa in front of the webcam](media/webcam.jpg)
 
@@ -54,7 +57,8 @@ To end it, close the page: a few seconds later the server stops too. Ctrl+C in t
 4. The program leaves 632 of the 1,024 bits free. The big picture is in these bits: the wall shows the memory of the machine in the middle, live, or your webcam. The answers stay right.
 5. TornadoVM draws the wall as well: 9 kernels for each picture, with the running machines, and all of them use the `KernelContext`. Its profiler measures them every few seconds. The browser only adds the green.
 6. Your own program runs on the GPU too, on the machine in the middle. A test runs all examples in the simulator and compares the answers with what the lessons say.
-7. The narrator is a synthetic voice: Kokoro, a speech network with 82 million parameters, in jinfer on the CPU. The man is British; [sounds.py](scripts/sounds.py) gives his dictionary vowels of the north of England. It is not the voice of a real person from Manchester. Everything stays on your computer.
+7. The Baby cannot multiply, so each of the 260,000 weights of the language model becomes a program of its own, with 29 instructions at most. Other Babies add up what those have found, 15 numbers each. What the model remembers of the story becomes programs too. A test compares every sum with plain Java. They could not have worked together in 1948: here the GPU carries the numbers from one to the next, and that is not counted in their speed. Java does the roots, the exponentials and about 5 of 100 multiplications.
+8. The narrator is a synthetic voice: Kokoro, a speech network with 82 million parameters, in jinfer on the CPU. The man is British; [sounds.py](scripts/sounds.py) gives his dictionary vowels of the north of England. It is not the voice of a real person from Manchester. Everything stays on your computer.
 
 ## How fast it is
 
@@ -62,12 +66,14 @@ On a Mac with an M4 Pro:
 
 - 60 pictures a second with 2560 x 1456 pixels, also while zooming and with the webcam, in Chrome.
 - About 17 billion instructions a second when it only computes. One Baby did about 830.
+- The story: over 70 word pieces a second when nothing is drawn.
 - Finding a program: about 400 million programs a second on the GPU, 100 million with plain Java on all cores of the CPU, 20 to 30 million with the Vector API. The vectors of this CPU hold only four numbers, and each program reads somewhere else.
 
 `./mvnw test -Dmeasure=true` measures the speed again.
 
 ## What it cannot do
 
+- The language model only knows short stories for children. It cannot answer questions, and often its stories make little sense.
 - Large numbers are hard to find: up to about 60 it takes a moment, for 1,000 there was nothing among 6.7 billion programs.
 - While you program, all machines stop and start together.
 - Your program is gone when you reload the page.
@@ -75,7 +81,7 @@ On a Mac with an M4 Pro:
 
 ## Thanks to
 
-Freddie Williams, Tom Kilburn and Geoff Tootill, who built it. The voice is [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), and its dictionary comes from [Misaki](https://github.com/hexgrad/misaki), both Apache 2.0.
+Freddie Williams, Tom Kilburn and Geoff Tootill, who built it. The voice is [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), and its dictionary comes from [Misaki](https://github.com/hexgrad/misaki), both Apache 2.0. The language model is [stories260K](https://huggingface.co/karpathy/tinyllamas) by Andrej Karpathy, MIT licence.
 
 - Geoff Tootill, [The Original Original Program](https://www.computerconservationsociety.org/resurrection/res20.htm), Resurrection 20, 1998
 - Chris Burton, [Programmer's Reference Manual](https://www.curation.cs.manchester.ac.uk/computer50/www.computer50.org/mark1/prog98/ssemref.html), 1997

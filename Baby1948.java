@@ -14,6 +14,7 @@
 //RUNTIME_OPTIONS --add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED -XX:MaxDirectMemorySize=8g --add-opens java.base/java.lang=ALL-UNNAMED
 //SOURCES src/main/java/demo/baby/Baby.java
 //SOURCES src/main/java/demo/baby/CameraSocket.java
+//SOURCES src/main/java/demo/baby/Crowd.java
 //SOURCES src/main/java/demo/baby/Door.java
 //SOURCES src/main/java/demo/baby/Engine.java
 //SOURCES src/main/java/demo/baby/HereSocket.java
@@ -28,6 +29,9 @@
 //SOURCES src/main/java/demo/baby/Sound.java
 //SOURCES src/main/java/demo/baby/Sounds.java
 //SOURCES src/main/java/demo/baby/Store.java
+//SOURCES src/main/java/demo/baby/StorySocket.java
+//SOURCES src/main/java/demo/baby/Sums.java
+//SOURCES src/main/java/demo/baby/Teller.java
 //SOURCES src/main/java/demo/baby/Voice.java
 //SOURCES src/main/java/demo/baby/Wall.java
 //SOURCES src/main/java/demo/baby/WallSocket.java
@@ -35,9 +39,12 @@
 //FILES META-INF/resources/index.html=src/main/resources/META-INF/resources/index.html
 //FILES META-INF/resources/program.js=src/main/resources/META-INF/resources/program.js
 //FILES META-INF/resources/replica.jpg=src/main/resources/META-INF/resources/replica.jpg
+//FILES META-INF/resources/story.js=src/main/resources/META-INF/resources/story.js
 //FILES META-INF/resources/style.css=src/main/resources/META-INF/resources/style.css
 //FILES META-INF/resources/tube.jpg=src/main/resources/META-INF/resources/tube.jpg
 //FILES META-INF/resources/tutorial.json=src/main/resources/META-INF/resources/tutorial.json
 //FILES application.properties=src/main/resources/application.properties
 //FILES data/sounds.txt.gz=src/main/resources/data/sounds.txt.gz
+//FILES data/story/stories260K.bin=src/main/resources/data/story/stories260K.bin
+//FILES data/story/tok512.bin=src/main/resources/data/story/tok512.bin
 //FILES data/versions.properties=src/main/resources/data/versions.properties

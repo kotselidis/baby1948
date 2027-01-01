@@ -3,68 +3,97 @@ package demo.baby;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.nio.file.Path;
 import java.util.Arrays;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 
-/** -Dstory=folder with stories260K.bin and tok512.bin */
-@EnabledIfSystemProperty(named = "story", matches = ".+")
 class StoryTest {
 
-    private static final int MANY = Integer.getInteger("pieces", 200);
+    private static final int MANY = Integer.getInteger("pieces", 120);
 
     @BeforeAll
     static void gpu() {
         Main.prepareGpu();
     }
 
-    @Test
-    void theBabiesTellAStory() throws Exception {
-        var folder = Path.of(System.getProperty("story"));
-        String floats = new Teller(folder, Teller.Way.FLOATS).tell(MANY), whole = new Teller(folder, Teller.Way.WHOLE).tell(MANY);
-        System.out.println("FLOATS: " + floats + "\nWHOLE:  " + whole);
-        var teller = new Teller(folder, Teller.Way.BABIES);
-        var crowd = teller.crowd();
-        System.out.println(crowd.machines() + " machines");
-        teller.next(1, 0); // compiles the kernels
-        teller.sums = teller.wrong = teller.products = teller.others = teller.chain = crowd.nanos = 0;
-        long before = total(crowd), begin = System.nanoTime();
-        String told = teller.tell(MANY);
-        double seconds = (System.nanoTime() - begin) / 1e9;
-        long did = total(crowd) - before;
-        System.out.println("BABIES: " + told);
-        System.out.printf("%d sums, %d wrong; %.1f pieces/s, GPU calls %.1f of %.1f s; %,d instructions, %,d for a piece; products %,d, other multiplications %,d; one after the other %d instructions for a piece = %.2f s in 1948%n",
-                teller.sums, teller.wrong, MANY / seconds, crowd.nanos / 1e9, seconds, did, did / MANY, teller.products, teller.others, teller.chain / MANY, teller.chain / MANY * Baby.SECONDS);
-        assertEquals(0, teller.wrong);
-        assertEquals(whole, told);
-
-        // the same machines in the simulator
-        var stores = crowd.all()[0];
-        int compared = 0;
-        for (int id = 0; id < crowd.machines(); id++) {
-            var store = new int[Baby.LINES];
-            for (int n = 0; n < store.length; n++) {
-                store[n] = stores.get(id * Baby.LINES + n);
-            }
-            var again = new Baby(store).run(100);
-            if (store[30] != 0 && (store[1] & 0xffff) == Baby.code(Baby.LDN, 0) && store[2] == Baby.code(Baby.STO, 31)) { // one that multiplies starts again from its number
-                assertTrue(again.stopped);
-                assertTrue(Arrays.equals(store, again.store), "machine " + id);
-                compared++;
-            }
-        }
-        System.out.println(compared + " machines are the same in the simulator");
-        assertTrue(compared > 200_000);
+    private static String told(Teller teller, int many) {
+        var all = new StringBuilder();
+        teller.tell("", null, many, all::append);
+        return all.toString();
     }
 
-    private static long total(Crowd crowd) {
-        var did = crowd.all()[1];
-        long all = 0;
-        for (int n = 0; n < did.getSize(); n++) {
-            all += did.get(n);
+    /** With exact weights it is the story that the author of the model shows. */
+    @Test
+    void theModelIsRight() {
+        String story = told(new Teller(Teller.Way.FLOATS, false), 120);
+        assertTrue(story.startsWith("Once upon a time, there was a little girl named Lily. She loved to play outside in the park. One day, she saw a big, red ball. She wanted to play with it, but it was too high.\nLily's mom said, \"Lily, let's go to the park.\" Lily was sad"), story);
+    }
+
+    @Test
+    void cutsIntoPieces() {
+        var teller = new Teller(Teller.Way.FLOATS, false);
+        for (String begin : new String[] {"Once upon a time, there was a robot", "Zoë had 3 cats"}) {
+            var all = new StringBuilder();
+            teller.tell(begin, null, teller.cut(begin).size(), all::append);
+            assertEquals(begin, all.toString());
         }
-        return all;
+    }
+
+    /** Every sum of the Babies is the same as in Java, and so is the story. Afterwards they all go back to their own work. */
+    @Test
+    void theBabiesTellAStory() throws Exception {
+        String java = told(new Teller(Teller.Way.WHOLE, false), MANY);
+        var teller = new Teller(Teller.Way.BABIES, true);
+        var crowd = teller.crowd();
+        var machines = new Machines(false, id -> Programs.first(Wall.next(id, 0)));
+        machines.run(100);
+        machines.learn(crowd);
+        machines.dress(true);
+        var told = new StringBuilder();
+        for (int round = 0; round < 2; round++) { // the first one also compiles
+            told.setLength(0);
+            var thread = Thread.ofPlatform().start(() -> teller.tell("", null, MANY, told::append));
+            long begin = System.nanoTime();
+            while (thread.isAlive()) {
+                var job = crowd.next(5);
+                if (job != null) {
+                    machines.calculate(job, false);
+                }
+            }
+            System.out.printf("%.1f pieces/s%n", MANY / ((System.nanoTime() - begin) / 1e9));
+        }
+        assertEquals(java, told.toString());
+        assertEquals(0, teller.wrong);
+        assertTrue(teller.sums > 500_000);
+
+        machines.orders.set(Wall.PAUSE, Integer.MAX_VALUE);
+        machines.run(0);
+        assertTrue(machines.instructions > 1_000_000, "instructions: " + machines.instructions);
+        var stores = machines.all()[0];
+        int same = 0;
+        for (int id = 0; id < crowd.machines(); id++) {
+            int[] store = store(stores, id);
+            if (store[30] != 0 && store[1] == Baby.code(Baby.LDN, 0) && store[2] == Baby.code(Baby.STO, 31)) { // one that multiplies can begin again from its number
+                assertTrue(Arrays.equals(store, new Baby(store).run(100).store), "machine " + id);
+                same++;
+            }
+        }
+        assertTrue(same > 200_000);
+
+        machines.dress(false);
+        machines.run(500);
+        stores = machines.all()[0];
+        for (int id = 0; id < Wall.MANY; id += 997) {
+            assertTrue(Arrays.equals(new Baby(Programs.first(Wall.next(id, 0))).run(500).store, store(stores, id)), "machine " + id);
+        }
+    }
+
+    private static int[] store(IntArray stores, int id) {
+        var store = new int[Baby.LINES];
+        for (int n = 0; n < store.length; n++) {
+            store[n] = stores.get(id * Baby.LINES + n);
+        }
+        return store;
     }
 }

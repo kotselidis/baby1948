@@ -2,11 +2,17 @@ package demo.baby;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.function.Consumer;
 
 /** A language model with 260,000 weights that tells stories. Its multiplications and sums are done in one of three ways. */
 final class Teller {
@@ -19,6 +25,7 @@ final class Teller {
 
     static final int CONTEXT = 512;
     final Way way;
+    private final boolean checks;
     int dim, hidden, layers, heads, pairs, words, head;
     private float[] embedding, before, between, end;
     private final Table[][] tables; // for each layer q, k, v, o, 1, 2, 3
@@ -31,11 +38,15 @@ final class Teller {
     private final byte[][][] wholeKeys, wholeValues;
     private final float[][][] keyScale, valueScale;
     private final byte[][] pieces;
+    private final float[] value; // which pieces go together first
+    private final Map<String, Integer> numbers = new HashMap<>();
     long sums, wrong, products, others, chain;
 
-    Teller(Path folder, Way way) throws IOException {
+    /** @param checks calculates all sums again, in plain Java, and counts the wrong ones */
+    Teller(Way way, boolean checks) {
         this.way = way;
-        var in = ByteBuffer.wrap(Files.readAllBytes(folder.resolve("stories260K.bin"))).order(ByteOrder.LITTLE_ENDIAN);
+        this.checks = checks;
+        var in = ByteBuffer.wrap(file("stories260K.bin")).order(ByteOrder.LITTLE_ENDIAN);
         dim = in.getInt(); hidden = in.getInt(); layers = in.getInt(); heads = in.getInt(); pairs = in.getInt(); words = in.getInt(); in.getInt();
         head = dim / heads;
         embedding = floats(in, words * dim);
@@ -63,25 +74,35 @@ final class Teller {
         valueScale = new float[layers][CONTEXT][pairs];
         if (way == Way.BABIES) {
             for (int l = 0; l < layers; l++) {
-                works[l] = new Crowd.Work[] {crowd.plan(dim + 2 * kv, dim, together(tables[l][0], tables[l][1], tables[l][2]), (r, c) -> c),
-                        crowd.plan(dim, dim, tables[l][3].whole, (r, c) -> c), crowd.plan(2 * hidden, dim, together(tables[l][4], tables[l][6]), (r, c) -> c), crowd.plan(dim, hidden, tables[l][5].whole, (r, c) -> c)};
-                asks[l] = new Crowd.Work[] {crowd.plan(heads * CONTEXT, head, null, (r, c) -> r / CONTEXT * head + c), crowd.plan(heads * head, CONTEXT, null, (r, c) -> r / head * CONTEXT + c)};
+                String layer = "Layer " + (l + 1) + " of " + layers;
+                works[l] = new Crowd.Work[] {crowd.plan(layer + " looks back", dim + 2 * kv, dim, together(tables[l][0], tables[l][1], tables[l][2]), (r, c) -> c),
+                        crowd.plan(layer + " puts together what it saw", dim, dim, tables[l][3].whole, (r, c) -> c), crowd.plan(layer + " thinks it over", 2 * hidden, dim, together(tables[l][4], tables[l][6]), (r, c) -> c), crowd.plan(layer + " sums up what it thought", dim, hidden, tables[l][5].whole, (r, c) -> c)};
+                asks[l] = new Crowd.Work[] {crowd.plan(layer + " remembers the story, and where to look", heads * CONTEXT, head, null, (r, c) -> r / CONTEXT * head + c), crowd.plan(layer + " remembers the story, and what was there", heads * head, CONTEXT, null, (r, c) -> r / head * CONTEXT + c)};
             }
-            scores = crowd.plan(words, dim, words2.whole, (r, c) -> c);
-            crowd.start();
+            scores = crowd.plan("The last step says how likely each word piece is", words, dim, words2.whole, (r, c) -> c);
         }
-        var names = ByteBuffer.wrap(Files.readAllBytes(folder.resolve("tok512.bin"))).order(ByteOrder.LITTLE_ENDIAN);
+        var names = ByteBuffer.wrap(file("tok512.bin")).order(ByteOrder.LITTLE_ENDIAN);
         names.getInt();
         pieces = new byte[words][];
+        value = new float[words];
         for (int n = 0; n < words; n++) {
-            names.getFloat();
+            value[n] = names.getFloat();
             pieces[n] = new byte[names.getInt()];
             names.get(pieces[n]);
+            numbers.putIfAbsent(new String(pieces[n], StandardCharsets.UTF_8), n);
         }
     }
 
     Crowd crowd() {
         return crowd;
+    }
+
+    private static byte[] file(String name) {
+        try (var in = Teller.class.getResourceAsStream("/data/story/" + name)) {
+            return in.readAllBytes();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private static float[] floats(ByteBuffer in, int many) {
@@ -146,7 +167,7 @@ final class Teller {
                     out[t][r] = sum;
                 } else {
                     int sum = 0;
-                    for (int c = 0; c < table.across; c++) {
+                    for (int c = 0; c < table.across && javaToo(); c++) {
                         sum += table.whole[r * table.across + c] * w[c];
                     }
                     out[t][r] = check(sum, found, at++) * table.scale[r] * scale;
@@ -158,9 +179,13 @@ final class Teller {
         return out;
     }
 
+    private boolean javaToo() {
+        return way == Way.WHOLE || checks;
+    }
+
     private int check(int sum, int[] found, int at) {
         sums++;
-        if (found != null && found[at] != sum) {
+        if (checks && found != null && found[at] != sum) {
             wrong++;
         }
         return found != null ? found[at] : sum;
@@ -194,7 +219,7 @@ final class Teller {
 
     /** @return how likely each word piece is after this one, before the softmax */
     float[] next(int word, int pos) {
-        var x = java.util.Arrays.copyOfRange(embedding, word * dim, word * dim + dim);
+        var x = Arrays.copyOfRange(embedding, word * dim, word * dim + dim);
         int kv = head * pairs, many = heads / pairs;
         for (int l = 0; l < layers; l++) {
             var t = tables[l];
@@ -266,7 +291,7 @@ final class Teller {
             for (int t = 0; t < now; t++) {
                 float exact = 0;
                 int sum = 0;
-                for (int n = 0; n < head; n++) {
+                for (int n = 0; n < head && (found == null || checks); n++) {
                     exact += q[h * head + n] * keys[l][t][p * head + n];
                     sum += w[h * head + n] * wholeKeys[l][t][p * head + n];
                 }
@@ -290,7 +315,7 @@ final class Teller {
             for (int n = 0; n < head; n++) {
                 float exact = 0;
                 int sum = 0;
-                for (int t = 0; t < now; t++) {
+                for (int t = 0; t < now && (found == null || checks); t++) {
                     exact += look[h * CONTEXT + t] * values[l][t][h / many * head + n];
                     sum += w[h * CONTEXT + t] * wholeValues[l][t][h / many * head + n];
                 }
@@ -303,29 +328,96 @@ final class Teller {
         return out;
     }
 
-    /** Always takes the most likely piece. */
-    String tell(int most) {
-        var told = new ByteArrayOutputStream();
-        int word = 1;
-        for (int pos = 0; pos < most; pos++) {
-            float[] likely = next(word, pos);
-            int best = 0;
-            for (int n = 1; n < likely.length; n++) {
-                best = likely[n] > likely[best] ? n : best;
+    /** Cuts a text into word pieces, as the model has learned it. */
+    List<Integer> cut(String text) {
+        var all = new ArrayList<Integer>();
+        for (int letter : (" " + text).codePoints().toArray()) {
+            String one = Character.toString(letter);
+            if (numbers.containsKey(one)) {
+                all.add(numbers.get(one));
+            } else {
+                for (byte b : one.getBytes(StandardCharsets.UTF_8)) {
+                    all.add((b & 255) + 3);
+                }
             }
-            if (best == 1) {
+        }
+        while (true) {
+            int best = -1, piece = -1;
+            for (int n = 0; n + 1 < all.size(); n++) {
+                Integer both = numbers.get(new String(pieces[all.get(n)], StandardCharsets.UTF_8) + new String(pieces[all.get(n + 1)], StandardCharsets.UTF_8));
+                if (both != null && (best < 0 || value[both] > value[piece])) {
+                    best = n;
+                    piece = both;
+                }
+            }
+            if (best < 0) {
+                return all;
+            }
+            all.set(best, piece);
+            all.remove(best + 1);
+        }
+    }
+
+    /** @param begin how the story begins, or an empty text @param luck null: always the most likely piece @param listener hears each piece */
+    void tell(String begin, Random luck, int most, Consumer<String> listener) {
+        crowd.forget();
+        var given = begin.isBlank() ? List.<Integer>of() : cut(begin.strip());
+        var bytes = new ByteArrayOutputStream(); // a letter can be in more than one piece
+        int word = 1;
+        for (int pos = 0; pos < Math.min(most, CONTEXT); pos++) {
+            float[] likely = next(word, pos);
+            int then = pos < given.size() ? given.get(pos) : luck == null ? best(likely) : pick(likely, luck);
+            if (then == 1 || then == 2) {
                 break;
             }
-            byte[] piece = pieces[best];
+            byte[] piece = pieces[then];
             String text = new String(piece, StandardCharsets.UTF_8);
             if (text.matches("<0x[0-9A-F]{2}>")) {
-                told.write(Integer.parseInt(text.substring(3, 5), 16));
+                bytes.write(Integer.parseInt(text.substring(3, 5), 16));
             } else {
                 int skip = word == 1 && piece.length > 0 && piece[0] == ' ' ? 1 : 0;
-                told.write(piece, skip, piece.length - skip);
+                bytes.write(piece, skip, piece.length - skip);
             }
-            word = best;
+            String letters = bytes.toString(StandardCharsets.UTF_8);
+            if (!letters.endsWith("\ufffd") || bytes.size() > 3) {
+                bytes.reset();
+                listener.accept(letters);
+            }
+            word = then;
         }
-        return told.toString(StandardCharsets.UTF_8);
+    }
+
+    private static int best(float[] likely) {
+        int best = 0;
+        for (int n = 1; n < likely.length; n++) {
+            best = likely[n] > likely[best] ? n : best;
+        }
+        return best;
+    }
+
+    /** One of the likely pieces, by chance. Those that are very unlikely are left out. */
+    private static int pick(float[] likely, Random luck) {
+        for (int n = 0; n < likely.length; n++) {
+            likely[n] /= 0.8f;
+        }
+        soften(likely, 0, likely.length);
+        var order = new ArrayList<Integer>();
+        for (int n = 0; n < likely.length; n++) {
+            order.add(n);
+        }
+        order.sort((a, b) -> Float.compare(likely[b], likely[a]));
+        float all = 0;
+        int many = 0;
+        while (many < order.size() && all < 0.9f) {
+            all += likely[order.get(many++)];
+        }
+        float at = luck.nextFloat() * all;
+        for (int n = 0; n < many; n++) {
+            at -= likely[order.get(n)];
+            if (at < 0) {
+                return order.get(n);
+            }
+        }
+        return order.get(0);
     }
 }
