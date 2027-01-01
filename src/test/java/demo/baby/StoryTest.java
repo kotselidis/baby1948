@@ -19,7 +19,7 @@ class StoryTest {
 
     private static String told(Teller teller, int many) {
         var all = new StringBuilder();
-        teller.tell("", null, many, all::append);
+        teller.tell("", null, many, (piece, guesses) -> all.append(piece));
         return all.toString();
     }
 
@@ -30,12 +30,42 @@ class StoryTest {
         assertTrue(story.startsWith("Once upon a time, there was a little girl named Lily. She loved to play outside in the park. One day, she saw a big, red ball. She wanted to play with it, but it was too high.\nLily's mom said, \"Lily, let's go to the park.\" Lily was sad"), story);
     }
 
+    /** The page shows what the model thinks: the best three, and the one that came is always among them. */
+    @Test
+    void showsItsGuesses() {
+        for (var luck : new java.util.Random[] {null, new java.util.Random(1)}) {
+            new Teller(Teller.Way.FLOATS, false).tell("Once", luck, 60, (piece, guesses) -> {
+                if (!guesses.isEmpty()) {
+                    assertEquals(Teller.GUESSES, guesses.size());
+                    assertEquals(1, guesses.stream().filter(Teller.Guess::taken).count());
+                    assertTrue(guesses.stream().mapToDouble(Teller.Guess::chance).sum() <= 100.01);
+                    assertTrue(luck != null || guesses.getFirst().taken());
+                    assertTrue(guesses.get(0).chance() >= guesses.get(1).chance() && guesses.get(1).chance() >= guesses.get(2).chance());
+                }
+            });
+        }
+    }
+
+    /** The names on the wall follow each other without a gap. */
+    @Test
+    void theWallHasNames() {
+        var crowd = new Teller(Teller.Way.BABIES, false).crowd();
+        var parts = crowd.parts();
+        assertEquals(11, parts.size());
+        int at = 0;
+        for (var part : parts) {
+            assertEquals(at, part.from());
+            at = part.to();
+        }
+        assertEquals(crowd.machines(), at);
+    }
+
     @Test
     void cutsIntoPieces() {
         var teller = new Teller(Teller.Way.FLOATS, false);
         for (String begin : new String[] {"Once upon a time, there was a robot", "Zoë had 3 cats"}) {
             var all = new StringBuilder();
-            teller.tell(begin, null, teller.cut(begin).size(), all::append);
+            teller.tell(begin, null, teller.cut(begin).size(), (piece, guesses) -> all.append(piece));
             assertEquals(begin, all.toString());
         }
     }
@@ -53,7 +83,7 @@ class StoryTest {
         var told = new StringBuilder();
         for (int round = 0; round < 2; round++) { // the first one also compiles
             told.setLength(0);
-            var thread = Thread.ofPlatform().start(() -> teller.tell("", null, MANY, told::append));
+            var thread = Thread.ofPlatform().start(() -> teller.tell("", null, MANY, (piece, guesses) -> told.append(piece)));
             long begin = System.nanoTime();
             while (thread.isAlive()) {
                 var job = crowd.next(5);
